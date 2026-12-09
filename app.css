@@ -2497,3 +2497,26 @@ html[data-easy="1"] #easyBtn, html[data-easy="1"] [data-easybtn] { background: v
 @keyframes brRing { 0% { transform: scale(.6); opacity: .2; } 50% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(.8); opacity: .4; } }
 @keyframes brIn { 0%, 5% { opacity: 0; } 15%, 42% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes brOut { 0%, 50% { opacity: 0; } 60%, 90% { opacity: 1; } 100% { opacity: .6; } }
+
+/* ---------- v77 確かめる演出 ---------- */
+.pf-sheet { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px 18px;
+  background: rgba(11, 21, 34, .78); backdrop-filter: blur(4px); animation: opIn .3s ease-out both; }
+.pf-sheet.out { animation: opOut .35s ease-in both; }
+.pf-head { font-size: 11px; font-weight: 800; letter-spacing: .2em; color: #D6B97F; }
+.pf-card { position: relative; width: min(100%, 300px); display: grid; justify-items: center; gap: 6px; padding: 18px 16px 14px; border-radius: 18px; overflow: hidden;
+  background: var(--surface); color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); animation: sfIn .35s .05s both; }
+.pf-av { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff; background: hsl(var(--h) 45% 45%); }
+.pf-card > b { font-size: 15px; }
+.pf-card ul { list-style: none; margin: 6px 0 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.pf-card li { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); font-size: 12px; line-height: 1.45;
+  animation: pfHit .35s calc(.6s + var(--k) * .45s) both; }
+.pf-card li span { flex: 1; }
+.pf-card li i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 12px; color: #fff; background: var(--danger);
+  opacity: 0; transform: scale(2.2); animation: pfStamp .3s calc(.75s + var(--k) * .45s) cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.pf-lens { position: absolute; top: 96px; left: -40px; width: 46px; height: 46px; border-radius: 50%; border: 3px solid #D6B97F; background: rgba(255, 233, 168, .18);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); animation: pfLens 1.6s .45s ease-in-out both; }
+.pf-lens::after { content: ""; position: absolute; right: -11px; bottom: -11px; width: 16px; height: 4px; border-radius: 2px; background: #D6B97F; transform: rotate(45deg); }
+.pf-foot { font-size: 13px; font-weight: 800; color: #FFB3AA; opacity: 0; animation: opFade .3s calc(.9s + var(--k) * .45s) forwards; }
+@keyframes pfLens { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 35% { transform: translate(300px, 10px); } 65% { transform: translate(40px, 50px); } 90% { transform: translate(300px, 90px); opacity: 1; } 100% { transform: translate(340px, 90px); opacity: 0; } }
+@keyframes pfHit { from { background: var(--surface-2); } 50% { background: var(--danger-soft); } to { background: var(--danger-soft); } }
+@keyframes pfStamp { to { opacity: 1; transform: scale(1); } }
