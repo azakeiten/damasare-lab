@@ -115,12 +115,12 @@ function totals() {
 /* 学びのコース：テーマごとに話をまとめて、順番に体験できるようにする */
 const COURSES = [
   { id: "first", n: "はじめての5本", d: "まずはここから。よくあるトラブルを一通り体験します。", s: ["phishing", "side", "ticket", "oreore", "takeover"] },
-  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka", "fukuri", "betatest", "nenrei"] },
-  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku", "kirinuki", "gakuwaripc", "roommate", "kasai"] },
-  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin", "nagesen", "ainori", "haishinlive"] },
-  { id: "shinro", n: "進学・就職編", d: "入学、サークル、バイト、就活。新しい環境のはじまりに。", s: ["kyokasho", "buhi", "pcmonitor", "shuppan", "ceo", "taishoku", "konkatsu", "ocampus", "shanai", "sankousho", "option", "kakomon", "volunteer", "shoumei", "daihitsu", "circle", "baito", "offapp", "kenshuhi", "report", "gakuwari", "suisen", "shogakukin", "intern", "eikaiwa", "visa", "coaching", "menkyo", "haitatsu", "shukatsu", "course", "kyozai", "ryugaku", "meikan", "hoikuen", "hojokin", "kaedama", "kogitte", "obhoumon", "gakusai", "programming", "shashinkan", "resort", "gd", "ongaku", "shutsugan", "tekisei", "kyuryo", "kaki", "owahara", "jukensoudan", "ryou", "katei"] },
-  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki", "asobikasegu", "chuukosha", "sedori", "kaji"] },
-  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa", "onetime", "jichikai", "sentei", "gold"] }
+  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka", "fukuri", "betatest", "nenrei", "metaverse", "gamekoi", "aiphoto"] },
+  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku", "kirinuki", "gakuwaripc", "roommate", "kasai", "kadenset"] },
+  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin", "nagesen", "ainori", "haishinlive", "fukubukuro"] },
+  { id: "shinro", n: "進学・就職編", d: "入学、サークル、バイト、就活。新しい環境のはじまりに。", s: ["kyokasho", "buhi", "pcmonitor", "shuppan", "ceo", "taishoku", "konkatsu", "ocampus", "shanai", "sankousho", "option", "kakomon", "volunteer", "shoumei", "daihitsu", "circle", "baito", "offapp", "kenshuhi", "report", "gakuwari", "suisen", "shogakukin", "intern", "eikaiwa", "visa", "coaching", "menkyo", "haitatsu", "shukatsu", "course", "kyozai", "ryugaku", "meikan", "hoikuen", "hojokin", "kaedama", "kogitte", "obhoumon", "gakusai", "programming", "shashinkan", "resort", "gd", "ongaku", "shutsugan", "tekisei", "kyuryo", "kaki", "owahara", "jukensoudan", "ryou", "katei", "shukatsuagent"] },
+  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki", "asobikasegu", "chuukosha", "sedori", "kaji", "nenmatsu"] },
+  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa", "onetime", "jichikai", "sentei", "gold", "tokutai", "osechi", "linetoushi"] }
 ];
 const cleared = (id) => !!(progress[id] && (progress[id].ends || []).length);
 const courseOf = (c) => c.s.map(byId).filter(Boolean);
@@ -197,7 +197,7 @@ function logPlay(sc, id, n, caught, missed) {
 }
 function journalHTML() {
   const log = (store.get("dl3-log", []) || []).filter((x) => byId(x.id)).slice().reverse();
-  const head = `<div class="sec-h"><h2>ふりかえり帳</h2><p>あなたが体験した話と、たどりついた結末の記録です。この端末の中だけに保存されます。</p></div>`;
+  const head = `<div class="sec-h"><h2>ふりかえり帳</h2><p>あなたが体験した話と、たどりついた結末の記録です。この端末の中だけに保存されます。</p><a class="btn small jr-wrap" href="#wrap">${wrapYear()}年の「見抜きの1年」を見る</a></div>`;
   if (!log.length) return `<section class="sec" aria-label="ふりかえり帳">${head}<div class="jr-empty">${mascot("md")}<span>まだ記録がありません。シナリオを1本体験すると、ここに残ります。</span><a class="btn small primary" href="#${(nextUnplayed() || SCENARIOS[0]).id}">体験してみる</a></div></section>`;
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日`; };
   const days = [];
@@ -255,6 +255,8 @@ function route() {
   closeResult(true);
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
+  if (h !== "wrap") closeWrap(true);
+  if (h === "wrap") { showView("home"); openWrap(); return; }
   if (byId(h)) return showView("play", h);
   if (h === "zukan" || h === "help" || h === "teach" || h === "challenge") return showView(h);
   showView("home");
@@ -1457,7 +1459,7 @@ function openScenario(id) {
   S = { sc, run: RUN, signs: {}, order: {}, scene: null, clock: sc.clock || "12:00", lastFrom: null, skip: false, path: [], hist: [] };
   S.honne = HONNE_NEXT; HONNE_NEXT = false;
   hush();
-  { const ec = $("endcard"); if (ec) ec.remove(); const ts = $("tskip"); if (ts) ts.remove(); const eb = $("evBadge"); if (eb) eb.remove(); delete $("composer").dataset.deciding; $("composer").classList.remove("deciding"); const cs = $("csSheet"); if (cs) cs.remove(); const sf = $("sfSheet"); if (sf) sf.remove(); const br = $("brSheet"); if (br) br.remove(); const pf = $("pfSheet"); if (pf) pf.remove(); const mh = $("maskHud"); if (mh) mh.remove(); }
+  { const ec = $("endcard"); if (ec) ec.remove(); const ts = $("tskip"); if (ts) ts.remove(); const eb = $("evBadge"); if (eb) eb.remove(); delete $("composer").dataset.deciding; $("composer").classList.remove("deciding"); const cs = $("csSheet"); if (cs) cs.remove(); const sf = $("sfSheet"); if (sf) sf.remove(); const br = $("brSheet"); if (br) br.remove(); const pf = $("pfSheet"); if (pf) pf.remove(); const mh = $("maskHud"); if (mh) mh.remove(); const rw = $("rwSheet"); if (rw) rw.remove(); }
   $("screen").classList.toggle("honne-on", !!S.honne);
   $("overlay").hidden = true;
   $("log").innerHTML = "";
@@ -3068,6 +3070,13 @@ function debriefHTML(sc) {
     <div class="db-print"><button class="btn small" type="button" data-print="${esc(sc.id)}">${svgI('<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>')} 印刷用ワークシート</button><span>授業で配れる、A4の1枚にまとめます</span></div></div>`;
 }
 /* 分かれ道からやり直す：その選択の直前の状態にもどして、その場面から再生する */
+/* 巻き戻しの演出：ビデオテープを巻きもどすように、画面がざらついて ◀◀ が出る */
+function rewindFx(i) {
+  const old = $("rwSheet"); if (old) old.remove();
+  if (prefs.easy || reduced || factor() === 0) return;
+  $("screen").insertAdjacentHTML("beforeend", `<div class="rw-sheet" id="rwSheet" aria-hidden="true"><span class="rw-ic">◀◀</span><b>分かれ道 ${i + 1} へ</b><span class="rw-ct"></span></div>`);
+  const el = $("rwSheet"); setTimeout(() => { if (el.isConnected) el.remove(); }, 1300);
+}
 function replayFrom(i) {
   const h = S.hist[i];
   if (!h) return;
@@ -3079,6 +3088,7 @@ function replayFrom(i) {
   $("log").innerHTML = "";
   $("clock").textContent = S.clock;
   append(`<div class="chip"><i></i><span>分かれ道 ${i + 1} からやり直し</span></div>`);
+  rewindFx(i);
   if (h.scene) setScene(h.scene);
   renderSide(); renderDots();
   playNode(h.node);
@@ -4136,6 +4146,113 @@ function renderChallenge() {
 }
 
 /* ===== ホームの「今日のチャレンジ」への近道 ===== */
+/* ===== 見抜きの1年：その年の記録を、スライドで順に見せる（記録はこの端末の中だけ） ===== */
+let WRAP = null;
+function wrapYear() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function wrapData() {
+  const y = wrapYear();
+  const L = (store.get("dl3-log", []) || []).filter((x) => byId(x.id) && new Date(x.t).getFullYear() === y);
+  const ids = [...new Set(L.map((x) => x.id))];
+  const days = (store.get("dl3-days", []) || []).filter((k) => k.startsWith(y + "-"));
+  const months = Array(12).fill(0); L.forEach((x) => months[new Date(x.t).getMonth()]++);
+  const topM = months.indexOf(Math.max(...months));
+  const caught = L.reduce((a, x) => a + (x.c || 0), 0), missed = L.reduce((a, x) => a + (x.m || 0), 0);
+  const ends = { safe: 0, partial: 0, bad: 0 }; L.forEach((x) => { if (ends[x.end] !== undefined) ends[x.end]++; });
+  const genres = {}; Object.keys(GENRES).forEach((g) => (genres[g] = 0)); ids.forEach((id) => { const g = byId(id).genre; if (g in genres) genres[g]++; });
+  const cats = {};
+  ids.forEach((id) => { const sc = byId(id); Object.entries(sc.signs).forEach(([k, sg]) => { const st = ((progress[id] || {}).signs || {})[k]; if (!st || sg.cat === "soudan") return; const c = (cats[sg.cat] ||= { met: 0, caught: 0 }); c.met++; if (st === "caught") c.caught++; }); });
+  const ranked = Object.entries(cats).filter(([, c]) => c.met >= 1).sort((a, b) => b[1].caught / b[1].met - a[1].caught / a[1].met || b[1].met - a[1].met);
+  const best = ranked[0], weak = ranked.length > 1 ? ranked[ranked.length - 1] : null;
+  const foes = ids.filter((id) => !UNMASK_SKIP.has(id)).map((id) => castOf(byId(id))).filter(Boolean);
+  const rec = weak && (SCENARIOS.find((sc) => !cleared(sc.id) && Object.values(sc.signs).some((sg) => sg.cat === weak[0]))
+    || SCENARIOS.find((sc) => Object.entries(sc.signs).some(([k, sg]) => sg.cat === weak[0] && ((progress[sc.id] || {}).signs || {})[k] !== "caught")));
+  return { y, plays: L.length, n: ids.length, days: days.length, topM, caught, missed, ends, genres, best, weak, foes, rec, lv: lvInfo() };
+}
+function wrapSlides(d) {
+  const pct = d.caught + d.missed ? Math.round(d.caught / (d.caught + d.missed) * 100) : 0;
+  const gmax = Math.max(1, ...Object.values(d.genres));
+  const num = (v, cls = "") => `<b class="wr-num ${cls}" data-to="${v}">${v}</b>`;
+  if (!d.plays) return [`<div class="wr-sl wr-empty">${mascot("md")}<h2>${d.y}年の記録は、まだありません</h2><p>シナリオを1本体験すると、ここにあなたの「見抜きの1年」がたまっていきます。</p><a class="btn primary" href="#${(nextUnplayed() || SCENARIOS[0]).id}">体験してみる</a></div>`];
+  return [
+    `<div class="wr-sl wr-intro"><span class="wr-eye">${d.y}</span><div class="wr-mask" aria-hidden="true"><i></i><svg viewBox="0 0 40 40">${MK_CRACKS.map((p, i) => `<path d="${p}" style="--k:${i}"/>`).join("")}</svg></div><h2>あなたの<br>見抜きの1年</h2><p>この1年で気づけたことを、ふりかえろう。</p></div>`,
+    `<div class="wr-sl"><span class="wr-eye">体験した話</span><p class="wr-big">${num(d.n)}<small>本</small></p><p>全${SCENARIOS.length}本のうち。のべ ${d.plays} 回、結末までたどりついた。</p>
+      <ul class="wr-facts"><li><small>体験した日</small><b>${d.days}日</b></li><li><small>いちばん体験した月</small><b>${d.topM + 1}月</b></li></ul></div>`,
+    `<div class="wr-sl"><span class="wr-eye">見抜いたサイン</span><p class="wr-big">${num(d.caught)}<small>個</small></p>
+      <div class="wr-ring" style="--p:${pct}" aria-label="見抜き率 ${pct}%"><span><b>${pct}</b>%</span></div><p>見逃したのは ${d.missed} 個。見逃しても、次に気づければいい。</p></div>`,
+    `<div class="wr-sl"><span class="wr-eye">出会った話のジャンル</span><h2>どんな話に出会った？</h2><div class="wr-bars">${Object.entries(d.genres).map(([g, v], i) =>
+      `<div class="wr-bar" style="--k:${i};--h:${GENRES[g].h}"><span>${esc(GENRES[g].n)}</span><i style="--w:${Math.round(v / gmax * 100)}%"></i><b>${v}</b></div>`).join("")}</div></div>`,
+    d.best ? `<div class="wr-sl"><span class="wr-eye">あなたのいちばんの武器</span><div class="wr-medal" aria-hidden="true">${esc(CATS[d.best[0]].ic)}</div><h2>「${esc(CATS[d.best[0]].n)}」</h2>
+      <p>見抜き率 ${Math.round(d.best[1].caught / d.best[1].met * 100)}%。${esc(CATS[d.best[0]].d)}</p>
+      ${d.weak && d.weak[0] !== d.best[0] ? `<p class="wr-next"><small>来年の練習</small><b>「${esc(CATS[d.weak[0]].n)}」</b>見抜き率 ${Math.round(d.weak[1].caught / d.weak[1].met * 100)}%</p>` : ""}</div>` : "",
+    `<div class="wr-sl"><span class="wr-eye">たどりついた結末</span><div class="wr-stamps">
+      <div class="wr-st s-safe" style="--k:0"><small>CASE CLOSED</small>${num(d.ends.safe)}<span>被害なし</span></div>
+      <div class="wr-st s-partial" style="--k:1"><small>DAMAGE CONTROL</small>${num(d.ends.partial)}<span>最小限に</span></div>
+      <div class="wr-st s-bad" style="--k:2"><small>DAMAGE</small>${num(d.ends.bad)}<span>被害あり</span></div></div>
+      <p>失敗した結末も、本当なら起きていたかもしれないこと。ここで知れたのが、いちばんの収穫。</p></div>`,
+    d.foes.length ? `<div class="wr-sl"><span class="wr-eye">正体をあばいた相手</span><p class="wr-big">${num(d.foes.length)}<small>人</small></p>
+      <div class="wr-foes">${d.foes.slice(0, 18).map((f, i) => `<span class="wr-foe" style="--h:${f.c.h || 0};--k:${i}" title="${esc(f.c.n)}"><i>${esc(f.c.i)}</i></span>`).join("")}</div>
+      <p>名のっていた姿の下には、いつも同じ手口があった。</p></div>` : "",
+    `<div class="wr-sl wr-fin"><span class="wr-eye">${d.y}年のあなた</span><p class="wr-lv">Lv.${d.lv.lv}</p><h2>${esc(d.lv.title)}</h2><p>来年も、「あれ？」と思える自分でいよう。</p>
+      <div class="wr-acts"><button class="btn primary" type="button" id="wrCopy">まとめをコピー</button>${d.rec ? `<a class="btn" href="#${d.rec.id}">来年の練習：${esc(d.rec.tag)}</a>` : ""}<button class="btn" type="button" id="wrAgain">もう一度見る</button></div>
+      <p class="wr-copied" id="wrCopied" role="status"></p></div>`
+  ].filter(Boolean);
+}
+function openWrap() {
+  closeWrap(true);
+  const d = wrapData(), slides = wrapSlides(d);
+  document.body.insertAdjacentHTML("beforeend", `<div class="wrap" id="wrap" role="dialog" aria-modal="true" aria-label="見抜きの1年">
+    <div class="wr-card"><div class="wr-prog">${slides.map(() => `<i><b></b></i>`).join("")}</div>
+      <button class="wr-x" type="button" id="wrX" aria-label="閉じる">×</button>
+      <div class="wr-stage" id="wrStage" aria-live="polite"></div>
+      <button class="wr-tap prev" type="button" id="wrPrev" aria-label="前へ"></button><button class="wr-tap next" type="button" id="wrNext" aria-label="次へ"></button></div></div>`);
+  WRAP = { i: -1, slides, d, t: null };
+  $("wrX").onclick = () => closeWrap();
+  $("wrPrev").onclick = () => wrapGo(WRAP.i - 1);
+  $("wrNext").onclick = () => wrapGo(WRAP.i + 1);
+  $("wrap").addEventListener("click", (e) => { if (e.target.id === "wrap") closeWrap(); });
+  document.addEventListener("keydown", wrapKey);
+  wrapGo(0);
+  $("wrX").focus({ preventScroll: true });
+}
+function wrapKey(e) {
+  if (!WRAP) return;
+  if (e.key === "Escape") closeWrap();
+  else if (e.key === "ArrowRight") wrapGo(WRAP.i + 1);
+  else if (e.key === "ArrowLeft") wrapGo(WRAP.i - 1);
+}
+function wrapGo(i) {
+  if (!WRAP) return;
+  const n = WRAP.slides.length;
+  if (i >= n) return closeWrap();
+  i = Math.max(0, i);
+  WRAP.i = i; clearTimeout(WRAP.t);
+  const st = $("wrStage");
+  st.innerHTML = WRAP.slides[i];
+  document.querySelectorAll("#wrap .wr-prog i").forEach((el, k) => { el.className = k < i ? "done" : k === i ? "on" : ""; });
+  /* 数字は0から数え上げる */
+  st.querySelectorAll(".wr-num").forEach((el) => {
+    const to = +el.dataset.to; if (reduced || !to) return;
+    const t0 = performance.now(), dur = 900;
+    el.textContent = "0";
+    const step = (t) => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const cp = $("wrCopy");
+  if (cp) cp.onclick = async () => {
+    const d = WRAP.d, txt = `${d.y}年の「見抜きの1年」：${d.n}本の話を体験して、${d.caught}個のサインに気づいた。Lv.${d.lv.lv}「${d.lv.title}」。だまされ体験ラボ ${PAGES_URL}`;
+    try { await navigator.clipboard.writeText(txt); $("wrCopied").textContent = "コピーしました"; } catch (e) { $("wrCopied").textContent = txt; }
+  };
+  const ag = $("wrAgain"); if (ag) ag.onclick = () => wrapGo(0);
+  st.querySelectorAll("a[href^='#']").forEach((a) => a.addEventListener("click", () => closeWrap(true)));
+  /* 動きを減らす設定のときは、自動では進めない */
+  if (!reduced && i < n - 1) { $("wrap").style.setProperty("--dur", "6s"); WRAP.t = setTimeout(() => wrapGo(i + 1), 6000); }
+}
+function closeWrap(silent) {
+  const el = $("wrap"); if (WRAP) clearTimeout(WRAP.t);
+  WRAP = null; document.removeEventListener("keydown", wrapKey);
+  if (el) el.remove();
+  if (!silent && location.hash === "#wrap") history.replaceState(null, "", "#home");
+}
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
 const SEASON = {
@@ -4168,6 +4285,7 @@ function dashHTML(t) {
   if (!t.gotEnds) return "";
   const lv = lvInfo();
   const tiles = [];
+  if ([11, 0].includes(new Date().getMonth())) tiles.push({ href: "#wrap", ic: '<path d="M5 20V10M10 20V4M15 20v-7M20 20V8"/>', h: "見抜きの1年", b: `${wrapYear()}年のふりかえり`, s: "スライドで見る" });
   /* 今日の1話 */
   const mid = "mix-" + todaySeed(), msc = byId(mid);
   if (msc) {
