@@ -115,12 +115,12 @@ function totals() {
 /* 学びのコース：テーマごとに話をまとめて、順番に体験できるようにする */
 const COURSES = [
   { id: "first", n: "はじめての5本", d: "まずはここから。よくあるトラブルを一通り体験します。", s: ["phishing", "side", "ticket", "oreore", "takeover"] },
-  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka", "fukuri"] },
-  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku", "kirinuki", "gakuwaripc", "roommate"] },
-  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin", "nagesen", "ainori"] },
-  { id: "shinro", n: "進学・就職編", d: "入学、サークル、バイト、就活。新しい環境のはじまりに。", s: ["kyokasho", "buhi", "pcmonitor", "shuppan", "ceo", "taishoku", "konkatsu", "ocampus", "shanai", "sankousho", "option", "kakomon", "volunteer", "shoumei", "daihitsu", "circle", "baito", "offapp", "kenshuhi", "report", "gakuwari", "suisen", "shogakukin", "intern", "eikaiwa", "visa", "coaching", "menkyo", "haitatsu", "shukatsu", "course", "kyozai", "ryugaku", "meikan", "hoikuen", "hojokin", "kaedama", "kogitte", "obhoumon", "gakusai", "programming", "shashinkan", "resort", "gd", "ongaku", "shutsugan", "tekisei", "kyuryo", "kaki", "owahara", "jukensoudan"] },
-  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki", "asobikasegu", "chuukosha"] },
-  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa", "onetime", "jichikai"] }
+  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka", "fukuri", "betatest", "nenrei"] },
+  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku", "kirinuki", "gakuwaripc", "roommate", "kasai"] },
+  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin", "nagesen", "ainori", "haishinlive"] },
+  { id: "shinro", n: "進学・就職編", d: "入学、サークル、バイト、就活。新しい環境のはじまりに。", s: ["kyokasho", "buhi", "pcmonitor", "shuppan", "ceo", "taishoku", "konkatsu", "ocampus", "shanai", "sankousho", "option", "kakomon", "volunteer", "shoumei", "daihitsu", "circle", "baito", "offapp", "kenshuhi", "report", "gakuwari", "suisen", "shogakukin", "intern", "eikaiwa", "visa", "coaching", "menkyo", "haitatsu", "shukatsu", "course", "kyozai", "ryugaku", "meikan", "hoikuen", "hojokin", "kaedama", "kogitte", "obhoumon", "gakusai", "programming", "shashinkan", "resort", "gd", "ongaku", "shutsugan", "tekisei", "kyuryo", "kaki", "owahara", "jukensoudan", "ryou", "katei"] },
+  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki", "asobikasegu", "chuukosha", "sedori", "kaji"] },
+  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa", "onetime", "jichikai", "sentei", "gold"] }
 ];
 const cleared = (id) => !!(progress[id] && (progress[id].ends || []).length);
 const courseOf = (c) => c.s.map(byId).filter(Boolean);
@@ -1457,7 +1457,7 @@ function openScenario(id) {
   S = { sc, run: RUN, signs: {}, order: {}, scene: null, clock: sc.clock || "12:00", lastFrom: null, skip: false, path: [], hist: [] };
   S.honne = HONNE_NEXT; HONNE_NEXT = false;
   hush();
-  { const ec = $("endcard"); if (ec) ec.remove(); const ts = $("tskip"); if (ts) ts.remove(); const eb = $("evBadge"); if (eb) eb.remove(); delete $("composer").dataset.deciding; $("composer").classList.remove("deciding"); const cs = $("csSheet"); if (cs) cs.remove(); const sf = $("sfSheet"); if (sf) sf.remove(); const br = $("brSheet"); if (br) br.remove(); const pf = $("pfSheet"); if (pf) pf.remove(); }
+  { const ec = $("endcard"); if (ec) ec.remove(); const ts = $("tskip"); if (ts) ts.remove(); const eb = $("evBadge"); if (eb) eb.remove(); delete $("composer").dataset.deciding; $("composer").classList.remove("deciding"); const cs = $("csSheet"); if (cs) cs.remove(); const sf = $("sfSheet"); if (sf) sf.remove(); const br = $("brSheet"); if (br) br.remove(); const pf = $("pfSheet"); if (pf) pf.remove(); const mh = $("maskHud"); if (mh) mh.remove(); }
   $("screen").classList.toggle("honne-on", !!S.honne);
   $("overlay").hidden = true;
   $("log").innerHTML = "";
@@ -1664,6 +1664,38 @@ function urlMarkup(raw) {
   if (open) html += "</mark>";
   return { html, reason, n: u.length };
 }
+/* ===== 仮面のひび：見抜くたびに、相手の仮面にひびが入る。見逃すと、相手がニヤリ ===== */
+const MK_CRACKS = ["M20 3 L18 11 L23 15 L19 21", "M37 16 L30 18 L27 24 L22 23", "M6 30 L13 27 L16 31 L21 26", "M27 37 L25 30 L29 27 L24 22"];
+function maskLies(sc) { return Object.entries(sc.signs).filter(([, s]) => s.cat !== "soudan").map(([k]) => k); }
+function maskHud() {
+  const sc = S && S.sc; if (!sc) return;
+  let el = $("maskHud");
+  if (prefs.easy || UNMASK_SKIP.has(sc.id)) { if (el) el.remove(); return; }
+  const f = castOf(sc); if (!f) return;
+  if (!el) {
+    $("screen").insertAdjacentHTML("beforeend", `<div class="mk" id="maskHud" aria-hidden="true" style="--h:${f.c.h || 0}">
+      <span class="mk-face"><i>${esc(f.c.i)}</i><svg viewBox="0 0 40 40">${MK_CRACKS.map((d, i) => `<path class="mk-c" data-i="${i}" d="${d}"/>`).join("")}</svg><em class="mk-pop"></em><em class="mk-n">0</em></span>
+      <span class="mk-tx"><small>仮面のひび</small><b>0 / ${maskLies(sc).length}</b></span></div>`);
+    el = $("maskHud");
+  }
+  el.style.top = ($("log").offsetTop + 8) + "px";
+  maskSet(false);
+}
+function maskSet(anim, ok) {
+  const el = $("maskHud"); if (!el || !S.sc) return;
+  const lies = maskLies(S.sc), n = lies.filter((k) => S.signs[k] === "caught").length, tot = lies.length || 1;
+  const show = Math.round(n / tot * MK_CRACKS.length);
+  el.querySelectorAll(".mk-c").forEach((p, i) => p.classList.toggle("on", i < show));
+  el.querySelector(".mk-tx b").textContent = `${n} / ${lies.length}`;
+  el.querySelector(".mk-n").textContent = n;
+  el.classList.toggle("full", n > 0 && n >= lies.length);
+  if (!anim || reduced || factor() === 0 || S.skip) return;
+  const cls = ok ? "hit" : "grin";
+  el.querySelector(".mk-pop").textContent = ok ? "ピキッ" : "ニヤリ";
+  el.classList.remove("hit", "grin"); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 1300);
+}
+function maskSign(k, ok) { if (S.sc && S.sc.signs[k] && S.sc.signs[k].cat !== "soudan") maskSet(true, ok); }
 function setHead() {
   const sc = S.sc, scn = S.scene || {};
   const keys = [scn.who, ...(scn.also || [])].filter((k) => k && sc.cast[k]);
@@ -1694,6 +1726,7 @@ function setHead() {
     <span class="who"><b>${esc(name)}</b>${status ? `<span${/登録されていません|知らない/.test(status) ? ` class="warnst"` : ""}>${esc(status)}</span>` : ""}</span><span class="app">${esc(scn.app || "")}</span>`;
   }
   $("screen").dataset.scene = scn.type || "dm";
+  maskHud();
 }
 function setScene(scn) {
   if (S.scene && JSON.stringify(S.scene) === JSON.stringify(scn)) return;
@@ -2332,6 +2365,7 @@ async function choose(c, opt) {
     if (my !== RUN) return;
     await stopCard(c.sign, c.ok);
     if (my !== RUN) return;
+    maskSign(c.sign, c.ok);
     append(`<div class="chip ${c.ok ? "ok" : "ng"}"><i></i><span>サイン：${esc(S.sc.signs[c.sign].t)}　<b>${c.ok ? "気づけた" : "見逃した"}</b></span></div>`);
     renderSide(c.sign); renderDots();
   } else {
@@ -2477,6 +2511,7 @@ async function runEncore() {
     S.xp = (S.xp || 0) + addXP(res.ok ? 10 : 3);
     await pause(400); if (my !== RUN) return;
     await stopCard(k, res.ok); if (my !== RUN) return;
+    maskSign(k, res.ok);
     append(`<div class="chip ${res.ok ? "ok" : "ng"}"><i></i><span>サイン：${esc(sg.t)}　<b>${res.ok ? "気づけた" : "見逃した"}</b></span></div>`);
     renderSide(k); renderDots();
     if (res.ok) won++;
@@ -2713,6 +2748,7 @@ function showEnd(id, n) {
   { const ks = Object.keys(sc.signs); logPlay(sc, id, n, ks.filter((k) => S.signs[k] === "caught").length, ks.filter((k) => S.signs[k] === "missed").length); }
   setTimeout(checkAch, 1600);
   append(`<div class="end"><div class="tape"></div><div class="in"><span class="stamp s-${n.end}" aria-hidden="true">${STAMP[n.end]}</span><span class="label ${n.end}">結末｜${n.lab || ENDLAB[n.end]}</span><h3>${esc(n.h)}</h3><p>${esc(n.p)}</p></div></div>`);
+  { const mh = $("maskHud"); if (mh) { mh.classList.add("gone"); setTimeout(() => mh.remove(), 500); } }
   const umAnim = unmaskCard(sc, n);
   const endBtns = () => {
     $("composer").innerHTML = `<div class="pair">
