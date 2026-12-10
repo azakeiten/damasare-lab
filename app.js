@@ -115,12 +115,12 @@ function totals() {
 /* 学びのコース：テーマごとに話をまとめて、順番に体験できるようにする */
 const COURSES = [
   { id: "first", n: "はじめての5本", d: "まずはここから。よくあるトラブルを一通り体験します。", s: ["phishing", "side", "ticket", "oreore", "takeover"] },
-  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka"] },
-  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku"] },
-  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin"] },
+  { id: "sns", n: "スマホ・SNS編", d: "通知、リンク、DM、アプリ。毎日さわるスマホの中のサイン。", s: ["phishing", "takeover", "teishi", "apk", "qrpay", "aivoice", "shashin", "shindan", "teiki", "kyohaku", "sim", "sakura", "nft", "akarom", "crowd", "diet", "etc", "jewel", "aiapp", "shoken", "kaizoku", "reply", "points", "shareacct", "aikoi", "shomei", "otoshimono", "haishin", "sakujo", "cheat", "machigai", "utsuteru", "isan", "gametomo", "kaiyaku", "zeikin", "wangiri", "uwasa", "nayami", "badge", "vpn", "yt", "kashiacct", "shukudai", "coupon", "narisumashi", "chain", "kakeibo", "group", "code", "speedup", "kenshin", "portal", "chosaku", "ichi", "qrlogin", "goukaku", "follower", "giftwari", "airdrop", "shiryoku", "sensei", "iede", "jidori", "shotaijo", "sumahokashi", "jusho", "kyoju", "jidouonsei", "gameshop", "azuke", "satooya", "shoukin", "gakkouhi", "chubaito", "mynacard", "omamori", "taimaa", "shinaka", "fukuri"] },
+  { id: "hitori", n: "ひとり暮らし準備編", d: "部屋探し、引っ越し、回線、カード。新生活の前に。", s: ["chintai", "kaishu", "denki", "rental", "koukuuken", "kariru", "hikkoshi", "hoshou", "touhin", "water", "gas", "cashback", "kokusei", "gaichu", "takuhai", "koushin", "share", "gakunen", "cardtel", "suido", "kaisen", "wifi", "okuritsuke", "gakuhi", "sotsuaru", "catch", "taikyo", "hakobi", "battery", "tire", "carshare", "petsagashi", "sitter", "host", "escrow", "passport", "kanojo", "roomshare", "minpaku", "ikkatsu", "daikou", "gogaku", "kirinuki", "gakuwaripc", "roommate"] },
+  { id: "oshi", n: "推し活編", d: "チケット、応援広告、課金。好きな気持ちにつけこむ話。", s: ["ticket", "nariori", "ouen", "collab", "esports", "chusen", "livecom", "oripa", "replica", "kyoudou", "sotsuryo", "tousan", "misanga", "shirotaku", "photo", "toreka", "kuruma", "karakon", "shikijo", "seifuku", "hoshouden", "lease", "shincho", "fanclub", "doukou", "seiyuu", "uketori", "tatekae", "taikai", "shuuri", "kakin", "gameacct", "liver", "sports", "archive", "henpin", "cutmodel", "itaba", "cosplay", "noruma", "nyukin", "nagesen", "ainori"] },
   { id: "shinro", n: "進学・就職編", d: "入学、サークル、バイト、就活。新しい環境のはじまりに。", s: ["kyokasho", "buhi", "pcmonitor", "shuppan", "ceo", "taishoku", "konkatsu", "ocampus", "shanai", "sankousho", "option", "kakomon", "volunteer", "shoumei", "daihitsu", "circle", "baito", "offapp", "kenshuhi", "report", "gakuwari", "suisen", "shogakukin", "intern", "eikaiwa", "visa", "coaching", "menkyo", "haitatsu", "shukatsu", "course", "kyozai", "ryugaku", "meikan", "hoikuen", "hojokin", "kaedama", "kogitte", "obhoumon", "gakusai", "programming", "shashinkan", "resort", "gd", "ongaku", "shutsugan", "tekisei", "kyuryo", "kaki", "owahara", "jukensoudan"] },
-  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki"] },
-  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa"] }
+  { id: "okane", n: "お金の話編", d: "投資、借金、出資。「もうかる」「借りられる」の裏側。", s: ["invest", "multi", "yami", "kojinyushi", "genkinka", "pay", "saimu", "kigyo", "meigi", "acctbuy", "kyuyo", "shuuekika", "shutten", "sakurabaito", "shikaku", "wagyu", "gaika", "shinkoku", "hp", "gym", "mansion", "torimodoshi", "yosou", "seikei", "task", "salon", "doga", "dousoukai", "kaigai", "shoukaiya", "kaiga", "naishoku", "otoshidama", "kouryuukai", "dropship", "chiken", "seinen", "mujin", "kujibiki", "souzoku", "classt", "reform", "omatome", "bouhan", "meigiloan", "fukkyu", "yubiwa", "torihikisaki", "asobikasegu", "chuukosha"] },
+  { id: "kazoku", n: "家族を守る編", d: "祖父母や親にかかってくる電話や訪問。あなたが気づいて、伝える番。", s: ["oreore", "kazokuline", "oshikai", "hoken", "saimin", "bousai", "sumaho", "solar", "shoukaki", "kotsumitsudo", "hagaki", "daibiki", "surikae", "apoden", "mikoukai", "loto", "reji", "mizu", "sougi", "shouhinken", "nenkin", "seizen", "haka", "rusuban", "kuyou", "kani", "shinbun", "kaigo", "akiya", "gojokai", "aircon", "tablet", "kidsmodel", "nisepolice", "mynahoken", "tenken", "kyufu", "cardtel", "henkin", "kanpukin", "leaseback", "ninchi", "hochouki", "shinsatsu", "yukioroshi", "atm", "eiei", "genya", "hakajimai", "fusa", "keitaimibarai", "depart", "popup", "rokuon", "kagi", "futon", "idenshi", "terebi", "tenjikai", "chousa", "onetime", "jichikai"] }
 ];
 const cleared = (id) => !!(progress[id] && (progress[id].ends || []).length);
 const courseOf = (c) => c.s.map(byId).filter(Boolean);
@@ -1115,11 +1115,22 @@ function drawShape(catRows) {
   });
 }
 /* ===== 相手の人物帳：出会った「相手」を顔の一覧で集める ===== */
+/* 相手の決め方の手直し（名前や役割だけでは、味方と区別できない話）と、だます側とは言い切れない相手の「本当は」 */
+const FOE_FIX = { asobikasegu: "unei", kigyo: "riku" };
+const TRUTH_FIX = {
+  kigyo: "友だちの顔をして、出資のお金を集めていた同級生",
+  kariru: "悪い人とはかぎらない。でも、返すあてのないお金をたのんでいた友だち",
+  chain: "悪気はない。でも、だれかが作ったデマを広げてしまった友だち",
+  takeover: "友だちのアカウントを乗っ取った、知らないだれか",
+  utsuteru: "友だちのアカウントを乗っ取った、知らないだれか"
+};
+const UNMASK_SKIP = new Set(["mynahoken"]);
 let cbSel = null;
 function castOf(sc) {
   const fm = firstMsg(sc), keys = Object.keys(sc.cast || {});
   const isAlly = (k) => ALLY_RE.test(sc.cast[k].n + (sc.cast[k].r || ""));
-  const k = (fm.who && sc.cast[fm.who] && !isAlly(fm.who)) ? fm.who : keys.find((x) => !isAlly(x)) || keys[0];
+  const fx = sc.foe || FOE_FIX[sc.id];
+  const k = (fx && sc.cast[fx]) ? fx : (fm.who && sc.cast[fm.who] && !isAlly(fm.who)) ? fm.who : keys.find((x) => !isAlly(x)) || keys[0];
   if (!k) return null;
   let line = "";
   for (const n of Object.values(sc.nodes)) {
@@ -2658,6 +2669,37 @@ function showEndCard(sc, n) {
   const el = $("endcard");
   setTimeout(() => { if (el.isConnected) { el.classList.add("out"); setTimeout(() => el.remove(), 400); } }, reduced || factor() === 0 ? 500 : 1700);
 }
+/* ===== 正体ファイル：結末のあと、相手の仮面がはがれて、名のっていた姿と本当の正体がならぶ ===== */
+const TRUTH = {
+  kasegu: "楽にかせげる話で、人のお金や名前を利用する側",
+  kau: "不安や「ほしい」につけこんで、高く売りつける側",
+  net: "だれかになりすまして、情報やお金をねらう側",
+  deai: "好意や信頼を育ててから、お金をねらう側",
+  kurashi: "くらしの困りごとにつけこんで、お金をねらう側"
+};
+function unmaskCard(sc, n) {
+  if (UNMASK_SKIP.has(sc.id)) return false;
+  const f = castOf(sc); if (!f) return false;
+  const c = f.c, truth = sc.truth || TRUTH_FIX[sc.id] || TRUTH[sc.genre] || TRUTH.net;
+  const lies = Object.entries(sc.signs).filter(([, s]) => s.cat !== "soudan").slice(0, 4);
+  const mark = (k) => S.signs[k] === "caught" ? ["ok", "見抜いた"] : S.signs[k] === "missed" ? ["ng", "見逃した"] : ["un", "出てこなかった"];
+  const still = prefs.easy || reduced || factor() === 0 || S.skip;
+  const el = append(`<div class="unmask e-${n.end}${still ? " done" : ""}" role="group" aria-label="相手の正体">
+    <div class="um-head"><span>相手の正体</span><small>${esc(sc.tag)}</small></div>
+    <div class="um-body">
+      <div class="um-face" style="--h:${c.h || 0}" aria-hidden="true"><span class="um-real">?</span><span class="um-mask"><i class="um-l">${esc(c.i)}</i><i class="um-r">${esc(c.i)}</i></span><span class="um-crack"></span></div>
+      <div class="um-txt">
+        <p class="um-was"><small>名のっていた姿</small><s>${esc(c.n)}${c.r ? `<em>${esc(c.r)}</em>` : ""}</s></p>
+        <p class="um-is"><small>本当は</small><b>${esc(truth)}</b></p>
+      </div>
+    </div>
+    <ul class="um-lies"><li class="um-lh">使ってきた手</li>${lies.map(([k, s], i) => { const [cl, lb] = mark(k);
+      return `<li class="${cl}" style="--k:${i}"><i aria-hidden="true">${CATS[s.cat].ic}</i><span>${esc(s.t)}</span><b>${lb}</b></li>`; }).join("")}</ul>
+  </div>`);
+  S.lastFrom = null;
+  if (!still) setTimeout(() => { if (el.isConnected) el.classList.add("go"); }, 900);
+  return !still;
+}
 function showEnd(id, n) {
   const sc = S.sc, p = prog(sc.id);
   const isNewEnd = !String(id).includes("~") && !p.ends.includes(id);
@@ -2671,6 +2713,7 @@ function showEnd(id, n) {
   { const ks = Object.keys(sc.signs); logPlay(sc, id, n, ks.filter((k) => S.signs[k] === "caught").length, ks.filter((k) => S.signs[k] === "missed").length); }
   setTimeout(checkAch, 1600);
   append(`<div class="end"><div class="tape"></div><div class="in"><span class="stamp s-${n.end}" aria-hidden="true">${STAMP[n.end]}</span><span class="label ${n.end}">結末｜${n.lab || ENDLAB[n.end]}</span><h3>${esc(n.h)}</h3><p>${esc(n.p)}</p></div></div>`);
+  const umAnim = unmaskCard(sc, n);
   const endBtns = () => {
     $("composer").innerHTML = `<div class="pair">
     <button class="choice go" type="button" id="btn-result">結果を見る</button>
@@ -2684,7 +2727,7 @@ function showEnd(id, n) {
   };
   endBtns();
   renderSide(); renderDots();
-  setTimeout(() => { if (S && S.sc === sc && S.node === id && $("result").hidden) openResult(id, n, isNewEnd); }, reduced || factor() === 0 ? 300 : 2000);
+  setTimeout(() => { if (S && S.sc === sc && S.node === id && $("result").hidden) openResult(id, n, isNewEnd); }, reduced || factor() === 0 ? 300 : umAnim ? 4600 : 2000);
 }
 
 /* ===== 1か月後のエピローグ：同じ手口のメッセージを、友だちから相談される。こんどは教える側 ===== */
