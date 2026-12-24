@@ -256,7 +256,7 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (h !== "story") closeCase(true); else { showView("home"); openCase(); return; }
+  if (h !== "story" && h !== "story2") closeCase(true); else { showView("home"); openCase(h === "story2" ? 1 : 0); return; }
   if (h !== "battle") closeBattle(true); else { showView("challenge"); openBattle(); return; }
   if (h === "wrap") { showView("home"); openWrap(); return; }
   if (byId(h)) return showView("play", h);
@@ -451,7 +451,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
-      ["長", "長編ミステリー", "証拠を集めて推理する、全4章の物語", "#story", null, null, `${cxRec().ends.length}/2`, null],
+      ["長", "長編ミステリー", "証拠を集めて推理する、2つの物語", "#story", null, null, `${STORIES.reduce((n, s) => n + cxRec(s).ends.length, 0)}/${STORIES.reduce((n, s) => n + Object.keys(s.ends).length, 0)}`, null],
       ["新", "毎回ちがう話", "場面と手口を組み合わせて、開くたびに新しい話", "#mix", null, null, "", null],
       ["裏", "本音モード", "話を終えたら、だます側の心の声を見ながらもう一度", "#home", null, null, "", "libSec"]
     ]],
@@ -1036,8 +1036,10 @@ function achievements() {
     { id: "bt1", ic: "撃", n: "はじめての撃退", d: "撃退バトルで、1体に勝つ", got: Object.keys(btRec()).length >= 1 },
     { id: "btall", ic: "破", n: "黒幕やぶり", d: "撃退バトルで、黒幕ノーフェイスに勝つ", got: !!btRec().kuromaku },
     { id: "btstar", ic: "星", n: "ゆるがない心", d: "撃退バトルで、星3つを5体から取る", got: Object.values(btRec()).filter((r) => r.s >= 3).length >= 5 },
-    { id: "case1", ic: "推", n: "真実を見つけた", d: "長編ミステリーを最後まで読む", got: cxRec().ends.length >= 1 },
-    { id: "case2", ic: "絆", n: "だれもひとりにしない", d: "長編ミステリーで、信頼を守りきった結末にたどりつく", got: cxRec().ends.includes("good") },
+    { id: "case1", ic: "推", n: "真実を見つけた", d: "長編ミステリーを最後まで読む", got: cxRec(STORIES[0]).ends.length >= 1 },
+    { id: "case2", ic: "絆", n: "だれもひとりにしない", d: "長編ミステリーで、信頼を守りきった結末にたどりつく", got: cxRec(STORIES[0]).ends.includes("good") },
+    { id: "case3", ic: "刻", n: "3時に間に合った", d: "第2話「3時の約束」で、お金とおばあちゃんの笑顔の両方を守る", got: cxRec(STORIES[1]).ends.includes("good") },
+    { id: "case4", ic: "全", n: "すべての結末", d: "長編ミステリーの結末を、2話とも全部見つける", got: STORIES.every((s) => cxRec(s).ends.length === Object.keys(s.ends).length) },
     { id: "gt5", ic: "連", n: "5人抜き", d: "撃退バトルの「連戦」で、5人抜きする", got: gtRec().n >= 5 },
     { id: "gt15", ic: "砕", n: "だまし屋泣かせ", d: "撃退バトルの「連戦」で、15人抜きする", got: gtRec().n >= 15 }
   ];
@@ -4617,9 +4619,11 @@ function battleBannerHTML() {
   return `<a class="bx-ban" href="#battle" style="--h:${b.h}">${btFly(b)}<span class="bx-bf">${btFace(b)}</span><span class="bx-bt"><small>撃退バトル　${won} / ${BATTLE.bosses.length} 体${gtRec().n ? `　連戦 最高${gtRec().n}人抜き` : ""}</small><b>${won === BATTLE.bosses.length ? "全員撃退。つぎは連戦で、何人抜ける？" : `${esc(b.n)}が、待っている`}</b><q>${esc(b.open)}</q></span><i class="bx-bg">${won ? "つづきを戦う" : "戦う"}</i></a>`;
 }
 /* ===== 長編ミステリー：会話・調べる・推理で進む、全4章の物語 ===== */
-const STORY = (window.DL && window.DL.story) || null;
+const STORIES = window.DL ? [DL.story, DL.story2].filter(Boolean) : [];
+let STORY = STORIES[0] || null;
+const CX_CAST = Object.assign({}, ...STORIES.map((s) => s.cast));
 let CX = null;
-const cxRec = () => store.get("dl3-case", null) || { ch: 0, trust: 3, ev: [], ends: [] };
+const cxRec = (s = STORY) => store.get("dl3-case" + s.id, null) || { ch: 0, trust: 3, ev: [], ends: [] };
 /* 背景の絵 */
 const CX_BG = (() => {
   const win = (x, y, w, h, sky) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${sky}"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}" stroke="#F3EEE2" stroke-width="5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#F3EEE2" stroke-width="8"/>`;
@@ -4645,23 +4649,99 @@ const CX_MOOD = {
 };
 function cxFace(k, mood = "normal") {
   if (k === "minuke") return `<div class="cx-min">${mascot("cx-mm")}</div>`;
-  const c = STORY.cast[k]; if (!c) return "";
+  const c = CX_CAST[k]; if (!c) return "";
   if (c.sil) return `<svg viewBox="0 0 200 240" class="cx-p" aria-hidden="true"><path d="M20 240q4-70 56-80V60q0-40 24-40t24 40v100q52 10 56 80z" fill="#0A1220" stroke="#B4483C" stroke-width="3"/><text x="100" y="104" text-anchor="middle" font-size="50" fill="#E8574A" font-weight="700">？</text></svg>`;
   const [bk, fr] = CX_HAIR[c.st], [mo, br, er] = CX_MOOD[mood] || CX_MOOD.normal;
   return `<svg viewBox="0 0 200 240" class="cx-p" aria-hidden="true"><path d="${bk}" fill="${c.hair}"/><path d="M14 240q4-62 62-70h48q58 8 62 70z" fill="${c.top}"/><path d="M76 168l24 34 24-34-10-6H86z" fill="#F7F4EC"/>${c.tie ? `<path d="M92 190h16l6 50H86z" fill="${c.tie}"/>` : ""}<path d="M84 138h32v32q-16 14-32 0z" fill="#E9B993"/><path d="M46 82C46 50 70 38 100 38s54 12 54 44c0 40-26 68-54 68S46 122 46 82z" fill="#F6CFAC"/>
     <g class="cx-eye"><ellipse cx="76" cy="92" rx="${er}" ry="${er + 3}" fill="#22283A"/><ellipse cx="124" cy="92" rx="${er}" ry="${er + 3}" fill="#22283A"/><circle cx="78" cy="88" r="2.4" fill="#FFF"/><circle cx="126" cy="88" r="2.4" fill="#FFF"/></g><path d="${br}" stroke="${c.hair}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="${mo}" stroke="#8C3F36" stroke-width="4" fill="${mood === "smile" || mood === "shock" ? "#8C3F36" : "none"}" stroke-linecap="round" stroke-linejoin="round"/>
     ${mood === "sad" ? `<path class="cx-tear" d="M70 106q7 11 0 14q-8-3 0-14z" fill="#7DB9E8"/>` : ""}${mood === "shock" ? `<path d="M150 44l10-16M162 58l18-6" stroke="#F0CE7E" stroke-width="5" stroke-linecap="round"/>` : ""}${c.gl ? `<g fill="none" stroke="#3A3A3A" stroke-width="3.5"><rect x="60" y="80" width="32" height="25" rx="8"/><rect x="108" y="80" width="32" height="25" rx="8"/><path d="M92 90h16"/></g>` : ""}<path d="${fr}" fill="${c.hair}"/></svg>`;
 }
-function openCase() {
-  closeCase(true);
+/* 第2話の場面 */
+Object.assign(CX_BG, (() => {
+  const w = (x, y, a, b, c) => `<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${c}"/>`;
+  const house = (x, y, s, r, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 40h80v60H0z" fill="${c}"/><path d="M-10 44L40 0l50 44z" fill="${r}"/><path d="M12 58h20v18H12zM50 58h18v42H50z" fill="#33425A"/></g>`;
+  return {
+    myroom: `${w(0, 0, 600, 400, "#C9D6DC")}${w(0, 310, 600, 90, "#A98A66")}${w(60, 50, 170, 140, "#DCEBF3")}<path d="M145 50v140M60 120h170" stroke="#FFF" stroke-width="7"/><rect x="60" y="50" width="170" height="140" fill="none" stroke="#FFF" stroke-width="9"/>${w(330, 60, 230, 12, "#8A6A4A")}${[0, 1, 2, 3, 4, 5, 6].map((i) => w(342 + i * 24, 14 + i % 3 * 5, 19, 46 - i % 3 * 5, ["#C8553D", "#3E8E7E", "#D6A94B", "#4E7FC4"][i % 4])).join("")}${w(280, 270, 320, 16, "#8A6A4A")}${w(300, 286, 14, 110, "#6E5238")}${w(560, 286, 14, 110, "#6E5238")}${w(400, 236, 80, 34, "#F7F4EC")}`,
+    street: `${w(0, 0, 600, 400, "#BBD3E2")}<circle cx="480" cy="66" r="30" fill="#FFF3C9"/>${house(-10, 130, 1.8, "#7A4A3C", "#E8DCC4")}${house(150, 160, 1.5, "#3F5E78", "#F0E8D8")}${house(300, 120, 1.9, "#8A6A4A", "#DCE3E0")}${house(480, 150, 1.6, "#A34A3C", "#EFE2C8")}${w(0, 308, 600, 92, "#6E7681")}<path d="M0 354h600" stroke="#F3EEE2" stroke-width="6" stroke-dasharray="44 30"/>${w(0, 300, 600, 12, "#C6CBD0")}`,
+    cafe: `${w(0, 0, 600, 400, "#4C3A30")}${w(40, 60, 230, 130, "#24322C")}<path d="M62 90h120M62 116h170M62 142h90" stroke="#E9E2D0" stroke-width="6"/>${[340, 430, 520].map((x) => `<path d="M${x} 0v70" stroke="#1E1713" stroke-width="4"/><path d="M${x - 26} 94q26-46 52 0z" fill="#D6A94B"/><path d="M${x - 26} 94l-40 150h132l-40-150z" fill="#FFE2A6" opacity=".12"/>`).join("")}${w(0, 280, 600, 120, "#7A5A40")}${w(0, 270, 600, 16, "#C79A6B")}${w(60, 226, 90, 44, "#B9C0C4")}<path d="M430 246h36v24h-36z" fill="#F7F4EC"/>`,
+    bank: `${w(0, 0, 600, 400, "#DDE3E6")}${w(0, 0, 600, 56, "#33507A")}<path d="M40 28h170" stroke="#F3EEE2" stroke-width="12"/>${[0, 1, 2].map((i) => `${w(20 + i * 196, 90, 168, 150, "#F3F6F7")}<circle cx="${104 + i * 196}" cy="116" r="17" fill="#C9962E"/>`).join("")}${w(0, 262, 600, 138, "#8C9AA6")}${w(0, 250, 600, 18, "#C5CED5")}`,
+    park: `${w(0, 0, 600, 400, "#C4DCE6")}<path d="M0 230q150-60 300-10t300-20v200H0z" fill="#A8B98A"/>${[70, 210, 520].map((x, i) => `<path d="M${x} 270v-130M${x} 200l-40-44M${x} 180l36-46M${x} 156l-16-46" stroke="#6E5238" stroke-width="${12 - i}" stroke-linecap="round"/>`).join("")}${w(330, 256, 150, 10, "#9A6B40")}${w(330, 228, 150, 10, "#9A6B40")}${w(342, 228, 8, 70, "#4B4F55")}${w(460, 228, 8, 70, "#4B4F55")}<path d="M0 330q300-40 600 0v70H0z" fill="#CDBB98"/>`,
+    tatami: `${w(0, 0, 600, 400, "#C9B48E")}${[0, 1, 2, 3].map((i) => `${w(150 + i * 82, 40, 76, 230, "#F8F3E4")}<path d="M${188 + i * 82} 40v230M${150 + i * 82} 97h76M${150 + i * 82} 154h76M${150 + i * 82} 211h76" stroke="#8A6A44" stroke-width="3"/>`).join("")}${w(0, 26, 600, 14, "#6E5238")}${w(0, 270, 600, 130, "#A9A468")}<path d="M0 330h600M200 270l-70 130M400 270l70 130" stroke="#5E6140" stroke-width="7"/><circle cx="74" cy="106" r="38" fill="#F7F4EC" stroke="#5B4330" stroke-width="8"/><path d="M74 106h22M74 106V80" stroke="#22283A" stroke-width="5" stroke-linecap="round"/>${w(506, 180, 70, 90, "#6E5238")}<path d="M540 180q-22-30 0-52q24 22 0 52z" fill="#C8354A"/>`,
+    door: `${w(0, 0, 600, 400, "#6A5646")}${w(180, 40, 240, 330, "#3E2E24")}${w(196, 56, 208, 314, "#8E7458")}${[0, 1, 2, 3].map((i) => w(212 + i * 48, 72, 32, 200, "#D9CDA9")).join("")}${w(470, 130, 84, 110, "#E6E2D8")}${w(482, 142, 60, 46, "#26384A")}<circle cx="512" cy="212" r="10" fill="#C9962E"/>${w(0, 360, 600, 40, "#4A3A2E")}<path d="M196 56l-90 344h390L404 56z" fill="#FFB45C" opacity=".14"/>`
+  };
+})());
+CX_HAIR.bun = ["M78 20a22 18 0 1 0 44 0a22 18 0 1 0-44 0zM38 88C32 40 62 20 100 20s68 20 62 68z", "M44 84C42 46 68 32 100 32s58 14 56 52C146 60 124 50 100 48C76 50 54 60 44 84z"];
+const cxAmb = { class: "dust", dusk: "dust", library: "dust", tatami: "dust", fest: "petal", park: "leaf", street: "leaf", night: "star" };
+/* 場面の音楽：効果音がオンのときだけ、小さく鳴る */
+const CX_SONG = { calm: [420, [262, 330, 392, 523, 392, 330], [131, 175]], tense: [300, [220, 0, 262, 0, 247, 0, 311, 0], [110, 104]], night: [520, [220, 262, 330, 0, 294, 262], [110, 87]], fest: [270, [392, 494, 587, 494, 523, 659, 784, 659], [196, 131]] };
+let cxBeat = null, cxTune = "";
+function cxBgm(k) {
+  if (k && k === cxTune && cxBeat && prefs.sound) return;
+  clearInterval(cxBeat); cxBeat = null; cxTune = k || "";
+  if (!k || !prefs.sound) return;
+  const [ms, top, bass] = CX_SONG[k]; let i = 0;
+  const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
+  cxBeat = setInterval(() => {
+    if (!CX || !actx || document.hidden) return;
+    try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
+    i++;
+  }, ms);
+}
+const cxClock = (t) => { const m = STORY.clock + t; return `${Math.floor(m / 60) - 12}:${String(m % 60).padStart(2, "0")}`; };
+function cxTime(m) { CX.time += m; cxHud(); const c = $("cxCk"); if (c && !reduced) { c.classList.remove("tick"); void c.offsetWidth; c.classList.add("tick"); } }
+function cxEnding(g) { const e = STORY.ends[g]; CX.fin = g; CX.q = [["t", e.h, e.s], ...e.steps, ["last"]]; cxNext(); }
+function cxAir(bg) {
+  const am = cxAmb[bg], el = $("cxAmb"); el.className = "cx-amb " + (am || "");
+  el.innerHTML = am ? Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 5) % 97}%;--y:${(i * 23 + 4) % 60}%;--t:${7 + (i * 5) % 8}s;--w:-${(i * 1.9).toFixed(1)}s"></i>`).join("") : "";
+  cxBgm(bg === "fest" || bg === "night" ? bg : ["dusk", "door", "street"].includes(bg) ? "tense" : "calm");
+}
+/* 着信とベル */
+function cxRing(who, tx) {
+  const bell = who === "玄関のベル"; $("cxWho").innerHTML = ""; $("cxWho").dataset.k = ""; cxBgm("tense"); sfx("stop");
+  $("cxUi").innerHTML = `<div class="cx-ring${bell ? " bell" : ""}"><span aria-hidden="true"><i></i><i></i><b>${bell ? "鈴" : "電"}</b></span><small>${esc(tx)}</small><strong>${esc(who)}</strong><button type="button" class="bx-go" id="rgGo">${bell ? "画面を見る" : "電話に出る"}</button></div>`;
+  $("rgGo").onclick = cxNext; $("rgGo").focus({ preventScroll: true });
+}
+function cxGet(k) {
+  const e = STORY.ev[k]; if (!CX.ev.includes(k)) CX.ev.push(k); cxHud(); sfx("ok");
+  cxSay("n", `「${e[0]}」を手に入れた。${e[2]}`); $("cxWho").innerHTML = `<div class="cx-gt"><i>${e[1]}</i><b>${esc(e[0])}</b></div>`;
+}
+/* 町の地図：どこへ行くかで、時計がすすむ */
+const CX_TOWN = `<svg viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="400" fill="#CBD6B4"/><path d="M-10 250C80 220 120 330 220 310S330 220 410 250v44C330 262 300 350 220 354S80 268-10 296z" fill="#8FBAD0"/><path d="M-10 190H410M200-10V410M320-10V190M88 190V-10M60 410V190" stroke="#F7F4EC" stroke-width="20" fill="none"/><path d="M-10 98L410 84" stroke="#59626E" stroke-width="7"/><path d="M-10 98L410 84" stroke="#F7F4EC" stroke-width="3" stroke-dasharray="9 9"/>${[[20, 30], [120, 24], [150, 50], [230, 30], [264, 46], [120, 140], [250, 140], [350, 140], [230, 220], [340, 214], [12, 214], [130, 214], [300, 330], [350, 360], [240, 370], [100, 350]].map(([x, y], i) => `<path d="M${x} ${y + 12}h26v18h-26z" fill="#F0E8D8"/><path d="M${x - 4} ${y + 13}l17-14 17 14z" fill="${["#A34A3C", "#3F5E78", "#8A6A4A", "#5E7A5A"][i % 4]}"/>`).join("")}${[[60, 130], [40, 160], [110, 168], [376, 60], [280, 372], [20, 350], [168, 372]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#7F9A68"/>`).join("")}</svg>`;
+function cxMap() {
+  if (CX.time >= STORY.limit) return cxEnding("late");
+  const P = STORY.map.places, left = STORY.limit - CX.time, at = P.find((p) => p.id === CX.at) || { x: 50, y: 60 };
+  $("cxWho").innerHTML = ""; $("cxWho").dataset.k = ""; cxBgm("tense");
+  $("cxUi").innerHTML = `<div class="cx-town"><div class="tw-h"><b>どこへ行く？</b><span>約束の3時まで、あと<strong>${left}</strong>分</span></div><div class="tw-m">${CX_TOWN}<span class="tw-me" id="twMe" style="left:${at.x}%;top:${at.y}%" aria-hidden="true">${mascot("tw-mm")}</span>${P.map((p) => { const dn = CX.fl.includes(p.id); return `<button type="button" data-p="${p.id}" class="${p.go ? "go" : ""}" style="left:${p.x}%;top:${p.y}%"${dn ? " disabled" : ""}><b>${esc(p.n)}</b><small>${dn ? "すんだ" : `${p.m}分`}</small></button>`; }).join("")}</div><i class="tw-b" style="--v:${left / STORY.limit}"></i></div>`;
+  $("cxUi").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+    const p = P.find((x) => x.id === b.dataset.p), me = CX; $("cxUi").querySelectorAll("[data-p]").forEach((x) => (x.disabled = true));
+    const go = () => { if (CX !== me) return; if (p.id !== "p110") CX.at = p.id; CX.fl.push(p.id); cxTime(p.m); CX.q = [...p.steps, ...(p.go ? [] : [["map"]])]; cxNext(); };
+    if (reduced || prefs.easy) return go();
+    b.classList.add("sel"); if (p.id !== "p110") { $("twMe").style.left = p.x + "%"; $("twMe").style.top = p.y + "%"; } sfx("ok"); setTimeout(go, 850);
+  }));
+}
+/* 説得：証拠を見せるか、そばで話を聞くか。どちらも時間がすすむ */
+function cxObj(id) {
+  const O = STORY.obj[id];
+  const late = () => { if (CX.time < STORY.limit) return false; CX.q = []; cxSay("n", "ボーン、ボーン。柱時計が3時を打った。おばあちゃんは立ち上がり、玄関へ歩いていった。", "", () => cxEnding("late")); return true; };
+  const ask = () => {
+    const box = $("cxBox"); if (!box) return; box.classList.add("claim", "soft");
+    box.insertAdjacentHTML("afterend", `<div class="cx-act"><button type="button" class="bx-go" id="clGo">証拠を見せる<small>3分</small></button><button type="button" class="bx-go sub" id="obLi">そばで話を聞く<small>25分</small></button></div>`);
+    $("clGo").onclick = () => cxNote(judge); $("obLi").onclick = () => { cxTime(25); cxTrust(1); if (!late()) { CX.q.unshift(...O.listen); cxNext(); } }; $("clGo").focus({ preventScroll: true });
+  };
+  const show = () => cxSay(O.who, O.tx, O.m, ask);
+  const judge = (e) => { const ok = O.ok.includes(e); cxTime(ok ? 3 : 5); sfx(ok ? "ok" : "stop"); if (late()) return; if (ok) { CX.q.unshift(...O.win); cxNext(); } else cxSay(O.who, O.ng, "sad", show); };
+  show();
+}
+function openCase(i) {
+  closeCase(true); STORY = STORIES[i] || STORIES[0];
   if (!STORY) return;
   document.body.insertAdjacentHTML("beforeend", `<div class="cx" id="cx" role="dialog" aria-modal="true" aria-label="長編ミステリー ${esc(STORY.title)}"><div class="cx-in" id="cxIn"></div></div>`);
   document.addEventListener("keydown", cxKey); document.body.classList.add("bx-lock"); cxMenu();
 }
 function closeCase(silent) {
-  if (CX) clearInterval(CX.ty); CX = null; document.removeEventListener("keydown", cxKey);
+  if (CX) clearInterval(CX.ty); CX = null; cxBgm(); document.removeEventListener("keydown", cxKey);
   const el = $("cx"); if (el) { el.remove(); document.body.classList.remove("bx-lock"); }
-  if (!silent && location.hash === "#story") { history.replaceState(null, "", "#home"); showView("home"); }
+  if (!silent && location.hash.startsWith("#story")) { history.replaceState(null, "", "#home"); showView("home"); }
 }
 function cxKey(e) {
   if (e.key === "Escape") { const n = $("cxNote"); if (n) n.remove(); else if (CX) cxMenu(); else closeCase(); return; }
@@ -4669,21 +4749,25 @@ function cxKey(e) {
   if ($("cxBox")) { e.preventDefault(); cxTap(); }
 }
 function cxMenu() {
-  if (CX) clearInterval(CX.ty); CX = null;
-  const r = cxRec();
-  $("cxIn").innerHTML = `<div class="cx-title"><svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CX_BG.dusk}</svg><button class="cx-x" type="button" id="cxX" aria-label="閉じる">×</button>
-    <div class="cx-cast" aria-hidden="true">${cxFace("mio", "normal")}${cxFace("haru", "sad")}${cxFace("sota", "angry")}</div>
-    <div class="cx-tt"><span>長編ミステリー　全${STORY.chapters.length}章</span><h2>${esc(STORY.title)}</h2><p>${esc(STORY.lead)}</p>
+  if (CX) clearInterval(CX.ty); CX = null; cxBgm();
+  const r = cxRec(), E = Object.keys(STORY.ends);
+  $("cx").setAttribute("aria-label", "長編ミステリー " + STORY.title);
+  $("cxIn").innerHTML = `<div class="cx-title"><svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CX_BG[STORY.bg]}</svg><button class="cx-x" type="button" id="cxX" aria-label="閉じる">×</button><button type="button" class="cx-snd" id="cxSnd" aria-pressed="${!!prefs.sound}">音：${prefs.sound ? "あり" : "なし"}</button>
+    <div class="cx-cast" aria-hidden="true">${STORY.faces.map((f) => cxFace(...f)).join("")}</div>
+    <div class="cx-tt"><div class="cx-bk" role="group" aria-label="話をえらぶ">${STORIES.map((s, i) => { const q = cxRec(s); return `<button type="button" data-st="${i}" aria-pressed="${s === STORY}"><small>第${i + 1}話　結末 ${q.ends.length}/${Object.keys(s.ends).length}</small><b>${esc(s.title)}</b></button>`; }).join("")}</div>
+    <span>長編ミステリー　全${STORY.chapters.length}章${STORY.clock ? "　時間制限あり" : ""}</span><h2>${esc(STORY.title)}</h2><p>${esc(STORY.lead)}</p>
     <div class="cx-chs">${STORY.chapters.map((c, i) => `<button type="button" data-ch="${i}"${i <= r.ch ? "" : " disabled"}><i>${i + 1}</i><span><b>${i <= r.ch ? esc(c.t) : "まだ読めない"}</b><small>${i <= r.ch ? esc(c.s) : "前の章を終えると開く"}</small></span>${i < r.ch || r.ends.length ? `<em>読了</em>` : i === r.ch ? `<em class="now">${i ? "つづき" : "はじめる"}</em>` : ""}</button>`).join("")}</div>
-    ${r.ends.length ? `<p class="cx-er">見つけた結末：${r.ends.length} / 2　${["good", "mid"].map((k) => (r.ends.includes(k) ? `「${esc(STORY.ends[k].h)}」` : "「？？？」")).join("")}</p>` : ""}</div></div>`;
+    ${r.ends.length ? `<div class="cx-er"><b>見つけた結末 ${r.ends.length} / ${E.length}</b><ul>${E.map((k) => `<li class="${r.ends.includes(k) ? "on" : ""}">${r.ends.includes(k) ? esc(STORY.ends[k].h) : "？？？"}</li>`).join("")}</ul></div>` : ""}</div></div>`;
   $("cxX").onclick = () => closeCase();
+  $("cxSnd").onclick = () => { $("soundBtn").click(); cxMenu(); $("cxSnd").focus({ preventScroll: true }); };
   $("cxIn").querySelectorAll("[data-ch]").forEach((b) => (b.onclick = () => cxStart(+b.dataset.ch)));
+  $("cxIn").querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => { STORY = STORIES[+b.dataset.st]; cxMenu(); $("cxIn").querySelector(`[data-st="${b.dataset.st}"]`).focus({ preventScroll: true }); }));
   $("cx").scrollTop = 0; $("cxX").focus({ preventScroll: true });
 }
 function cxStart(i) {
   const r = cxRec(), sv = (r.at || {})[i] || { trust: 3, ev: [] }, c = STORY.chapters[i];
-  CX = { i, trust: sv.trust, ev: [...sv.ev], q: [["t", c.t, c.s], ...c.steps], bg: "class", ty: null };
-  $("cxIn").innerHTML = `<div class="cx-stage"><svg class="cx-bg" id="cxBg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="cx-hud"><button class="cx-x" type="button" id="cxX" aria-label="章の一覧にもどる">×</button><span id="cxTr"></span><button type="button" class="cx-ev" id="cxEv"></button></div>
+  CX = { i, trust: sv.trust, ev: [...sv.ev], time: sv.time || 0, fl: [...(sv.fl || [])], log: [], q: [["t", c.t, c.s], ...c.steps], bg: "class", ty: null };
+  $("cxIn").innerHTML = `<div class="cx-stage"><svg class="cx-bg" id="cxBg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="cx-amb" id="cxAmb" aria-hidden="true"></div><div class="cx-hud"><button class="cx-x" type="button" id="cxX" aria-label="章の一覧にもどる">×</button><span id="cxTr"></span>${STORY.clock ? `<span id="cxCk"></span>` : ""}<button type="button" class="cx-ev" id="cxEv"></button></div>
     <div class="cx-who" id="cxWho" aria-hidden="true"></div><div class="cx-ui" id="cxUi"></div></div>`;
   $("cxX").onclick = cxMenu; $("cxEv").onclick = () => cxNote(); $("cx").scrollTop = 0;
   cxHud(); cxNext();
@@ -4691,19 +4775,20 @@ function cxStart(i) {
 function cxHud(d) {
   const w = ["とぎれそう", "うすい", "ふつう", "つながっている", "強い"][Math.max(0, Math.min(4, CX.trust - 1))];
   $("cxTr").innerHTML = `<small>みんなとの信頼</small><b>${w}</b><i style="--v:${Math.max(0.06, Math.min(1, CX.trust / 7))}"></i>`;
-  $("cxEv").textContent = `証拠 ${CX.ev.length}`; $("cxEv").disabled = !CX.ev.length;
+  $("cxEv").textContent = `ノート ${CX.ev.length || ""}`;
+  if (STORY.clock) { $("cxCk").innerHTML = `<small>いま</small><b>${cxClock(CX.time)}</b>`; $("cxCk").classList.toggle("hot", STORY.limit - CX.time <= 30); }
   if (d && !reduced) { const t = $("cxTr"); t.className = ""; void t.offsetWidth; t.className = d > 0 ? "up" : "down"; }
 }
 function cxTrust(d) { if (!d) return; CX.trust = Math.max(0, CX.trust + d); cxHud(d); toast(d > 0 ? "信頼が深まった" : "信頼がうすれた"); }
 function cxNote(pick) {
   const old = $("cxNote"); if (old) old.remove();
-  $("cx").insertAdjacentHTML("beforeend", `<div class="cx-note" id="cxNote" role="dialog" aria-label="証拠ノート"><div><h3>${pick ? "どの証拠をつきつける？" : "証拠ノート"}</h3><div class="cx-evs">${CX.ev.map((k) => { const [n, ic, t] = STORY.ev[k]; return pick ? `<button type="button" data-e="${k}"><i aria-hidden="true">${ic}</i><span><b>${esc(n)}</b><small>${esc(t)}</small></span></button>` : `<div><i aria-hidden="true">${ic}</i><span><b>${esc(n)}</b><small>${esc(t)}</small></span></div>`; }).join("")}</div><button type="button" class="bx-go sub" id="cxNc">とじる</button></div></div>`);
+  $("cx").insertAdjacentHTML("beforeend", `<div class="cx-note" id="cxNote" role="dialog" aria-label="証拠ノート"><div><h3>${pick ? "どの証拠をつきつける？" : "証拠ノート"}</h3><div class="cx-evs">${CX.ev.map((k) => { const [n, ic, t] = STORY.ev[k]; return pick ? `<button type="button" data-e="${k}"><i aria-hidden="true">${ic}</i><span><b>${esc(n)}</b><small>${esc(t)}</small></span></button>` : `<div><i aria-hidden="true">${ic}</i><span><b>${esc(n)}</b><small>${esc(t)}</small></span></div>`; }).join("") || "<p>まだ、証拠はない。</p>"}</div>${!pick && CX.log.length ? `<h3>この章の会話</h3><div class="cx-log">${CX.log.map(([w, t]) => `<p>${w ? `<b>${esc(w)}</b>` : ""}${esc(t)}</p>`).join("")}</div>` : ""}<button type="button" class="bx-go sub" id="cxNc">とじる</button></div></div>`);
   const close = () => { const n = $("cxNote"); if (n) n.remove(); };
   $("cxNc").onclick = close; $("cxNc").focus({ preventScroll: true });
   if (pick) $("cxNote").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { close(); pick(b.dataset.e); }));
 }
 function cxSay(who, text, mood, after) {
-  const c = STORY.cast[who], w = $("cxWho");
+  const c = STORY.cast[who], w = $("cxWho"); CX.log.push([c ? c.n : who === "me" ? "心の声" : "", text]); if (CX.log.length > 60) CX.log.shift();
   if (c) { const key = who + (mood || ""); if (w.dataset.k !== key) { const same = w.dataset.w === who; w.dataset.k = key; w.dataset.w = who; w.innerHTML = cxFace(who, mood); w.className = "cx-who m-" + (mood || "normal") + (same ? " same" : ""); } }
   else if (who === "n") { w.innerHTML = ""; w.dataset.k = w.dataset.w = ""; }
   else w.classList.add("off");
@@ -4721,7 +4806,7 @@ function cxNext() {
   if (!CX) return;
   const s = CX.q.shift(); if (!s) return cxMenu();
   const [k, a, b, m] = s;
-  if (k === "bg") { CX.bg = a; const g = $("cxBg"); g.innerHTML = CX_BG[a]; g.classList.remove("in"); void g.getBoundingClientRect(); g.classList.add("in"); $("cxWho").innerHTML = ""; $("cxWho").dataset.k = ""; return cxNext(); }
+  if (k === "bg") { CX.bg = a; const g = $("cxBg"); g.innerHTML = CX_BG[a]; g.classList.remove("in"); void g.getBoundingClientRect(); g.classList.add("in"); $("cxWho").innerHTML = ""; $("cxWho").dataset.k = ""; cxAir(a); return cxNext(); }
   if (k === "s") return cxSay(a, b, m);
   if (k === "n" || k === "me") return cxSay(k, a);
   if (k === "t") {
@@ -4733,14 +4818,16 @@ function cxNext() {
     $("cxUi").querySelectorAll("[data-i]").forEach((x) => (x.onclick = () => { const o = a[+x.dataset.i]; cxTrust(o[1]); CX.q.unshift(...(o[2] || [])); cxNext(); }));
     return;
   }
+  if (k === "ring") return cxRing(a, b);
+  if (k === "get") return cxGet(a);
+  if (k === "map") return cxMap();
+  if (k === "obj") return cxObj(a);
+  if (k === "chk") return CX.time >= STORY.limit ? cxEnding("late") : cxNext();
   if (k === "look") return cxLook(a);
   if (k === "claim") return cxClaim(a);
   if (k === "order") return cxOrder(a);
   if (k === "end") return cxChEnd();
-  if (k === "fin") {
-    const g = CX.trust >= 5 ? "good" : "mid", e = STORY.ends[g]; CX.fin = g;
-    CX.q = [["t", e.h, "文化祭の朝"], ...e.steps, ["last"]]; return cxNext();
-  }
+  if (k === "fin") return cxEnding(STORY.fin(CX));
   if (k === "last") return cxLast();
 }
 /* 調べる：スマホや教室の気になるところを、自分でさがす */
@@ -4761,7 +4848,7 @@ function cxLook(id) {
 /* 推理：言葉に合わない証拠をつきつける */
 function cxClaim(id) {
   const C = STORY.claim[id]; let miss = 0;
-  const show = () => cxSay(C.who, C.tx, C.who === "mio" ? "sad" : "angry", ask);
+  const show = () => cxSay(C.who, C.tx, C.m || (C.who === "mio" ? "sad" : "angry"), ask);
   const ask = () => {
     const box = $("cxBox"); if (!box) return; box.classList.add("claim");
     box.insertAdjacentHTML("afterend", `<div class="cx-act"><button type="button" class="bx-go" id="clGo">証拠をつきつける</button><button type="button" class="bx-go sub" id="clHint">ミヌケに聞く</button></div>`);
@@ -4793,21 +4880,22 @@ function cxOrder(id) {
   draw();
 }
 function cxChEnd() {
-  const r = cxRec(), n = CX.i + 1; r.ch = Math.max(r.ch, n); r.at = { ...(r.at || {}), [n]: { trust: CX.trust, ev: CX.ev } }; store.set("dl3-case", r); addXP(20);
+  const r = cxRec(), n = CX.i + 1; r.ch = Math.max(r.ch, n); r.at = { ...(r.at || {}), [n]: { trust: CX.trust, ev: CX.ev, time: CX.time, fl: CX.fl } }; store.set("dl3-case" + STORY.id, r); addXP(20);
   const c = STORY.chapters[n];
   $("cxWho").innerHTML = ""; $("cxUi").innerHTML = `<div class="cx-ce"><small>第${n}章　おわり</small><p>つぎは「${esc(c.t)}」</p><button type="button" class="bx-go" id="ceGo">つづきを読む</button><button type="button" class="bx-go sub" id="ceBk">ここまでにする</button></div>`;
   $("ceGo").onclick = () => cxStart(n); $("ceBk").onclick = cxMenu; $("ceGo").focus({ preventScroll: true });
 }
 function cxLast() {
   const g = CX.fin, e = STORY.ends[g], r = cxRec(), first = !r.ends.includes(g);
-  if (first) r.ends.push(g); store.set("dl3-case", r); addXP(first ? 80 : 20); checkAch(); if (g === "good") confetti();
-  $("cxWho").innerHTML = ""; $("cxUi").innerHTML = `<div class="cx-ce fin"><small>結末 ${r.ends.length} / 2</small><h2>${esc(e.h)}</h2><p>${esc(e.p)}</p><p class="cx-nt">${esc(STORY.note)}</p>${r.ends.length < 2 ? `<p class="cx-hn">${g === "mid" ? "人にかける言葉を変えると、ちがう朝がくる。" : "言葉をまちがえた先にも、もう1つの結末がある。"}</p>` : ""}<div class="bx-btns"><a class="bx-go" href="#battle">だまし屋たちと戦う</a><button type="button" class="bx-go sub" id="ceBk">章の一覧へ</button></div></div>`;
+  if (first) r.ends.push(g); store.set("dl3-case" + STORY.id, r); addXP(first ? 80 : 20); checkAch(); if (g === "good") confetti();
+  $("cxWho").innerHTML = ""; $("cxUi").innerHTML = `<div class="cx-ce fin"><small>結末 ${r.ends.length} / ${Object.keys(STORY.ends).length}</small><h2>${esc(e.h)}</h2><p>${esc(e.p)}</p><p class="cx-nt">${esc(STORY.note)}</p>${e.hint && r.ends.length < Object.keys(STORY.ends).length ? `<p class="cx-hn">${esc(e.hint)}</p>` : ""}<div class="bx-btns"><a class="bx-go" href="#battle">だまし屋たちと戦う</a><button type="button" class="bx-go sub" id="ceBk">章の一覧へ</button></div></div>`;
   $("ceBk").onclick = cxMenu; $("ceBk").focus({ preventScroll: true });
 }
 function caseBannerHTML() {
   if (!STORY) return "";
-  const r = cxRec(), done = r.ends.length;
-  return `<a class="cx-ban" href="#story"><svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CX_BG.dusk}</svg><span class="cx-bc" aria-hidden="true">${cxFace("haru", "sad")}${cxFace("sota", "angry")}</span><span class="cx-bt"><small>長編ミステリー　全${STORY.chapters.length}章</small><b>${esc(STORY.title)}</b><span>${done ? `結末 ${done} / 2 を発見` : r.ch ? `第${r.ch + 1}章「${esc(STORY.chapters[r.ch].t)}」から` : "うたがわれたのは、会計のハル。きみなら、だれを信じる？"}</span><i>${r.ch && !done ? "つづきを読む" : done ? "もう一度読む" : "読みはじめる"}</i></span></a>`;
+  let i = STORIES.findIndex((s) => !cxRec(s).ends.length); if (i < 0) i = STORIES.length - 1;
+  const s = STORIES[i], r = cxRec(s), done = r.ends.length, o = STORIES[1 - i];
+  return `<div class="cx-bw"><a class="cx-ban" href="#story${i ? i + 1 : ""}"><svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CX_BG[s.bg]}</svg><span class="cx-bc" aria-hidden="true">${s.faces.slice(1).map((f) => cxFace(...f)).join("")}</span><span class="cx-bt"><small>長編ミステリー　第${i + 1}話</small><b>${esc(s.title)}</b><span>${done ? `結末 ${done} / ${Object.keys(s.ends).length} を発見` : r.ch ? `第${r.ch + 1}章「${esc(s.chapters[r.ch].t)}」から` : esc(s.tease)}</span><i>${r.ch && !done ? "つづきを読む" : done ? "もう一度読む" : "読みはじめる"}</i></span></a>${o ? `<a class="cx-ot" href="#story${i ? "" : 2}"><span>第${2 - i}話「${esc(o.title)}」</span><small>${i ? `結末 ${cxRec(o).ends.length} / ${Object.keys(o.ends).length}` : "時計とたたかう、町の物語"}</small></a>` : ""}</div>`;
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */

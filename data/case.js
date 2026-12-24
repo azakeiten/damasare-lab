@@ -104,3 +104,6 @@
   },
   note: "口座を売る・貸すのは犯罪です。応募してしまったときは、すぐ警察相談専用電話 #9110 へ。だまされたお金は、早く口座を止めるほど、もどる可能性が残ります。"
 };
+Object.assign(window.DL.story, { id: "", bg: "dusk", faces: [["mio", "normal"], ["haru", "sad"], ["sota", "angry"]], tease: "うたがわれたのは、会計のハル。きみなら、だれを信じる？", fin: (x) => (x.trust >= 5 ? "good" : "mid") });
+Object.assign(window.DL.story.ends.good, { s: "文化祭の朝", hint: "言葉をまちがえた先にも、もう1つの結末がある。" });
+Object.assign(window.DL.story.ends.mid, { s: "文化祭の朝", hint: "人にかける言葉を変えると、ちがう朝がくる。" });
