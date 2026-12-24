@@ -1033,7 +1033,9 @@ function achievements() {
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
     { id: "bt1", ic: "撃", n: "はじめての撃退", d: "撃退バトルで、1体に勝つ", got: Object.keys(btRec()).length >= 1 },
     { id: "btall", ic: "破", n: "黒幕やぶり", d: "撃退バトルで、黒幕ノーフェイスに勝つ", got: !!btRec().kuromaku },
-    { id: "btstar", ic: "星", n: "ゆるがない心", d: "撃退バトルで、星3つを5体から取る", got: Object.values(btRec()).filter((r) => r.s >= 3).length >= 5 }
+    { id: "btstar", ic: "星", n: "ゆるがない心", d: "撃退バトルで、星3つを5体から取る", got: Object.values(btRec()).filter((r) => r.s >= 3).length >= 5 },
+    { id: "gt5", ic: "連", n: "5人抜き", d: "撃退バトルの「連戦」で、5人抜きする", got: gtRec().n >= 5 },
+    { id: "gt15", ic: "砕", n: "だまし屋泣かせ", d: "撃退バトルの「連戦」で、15人抜きする", got: gtRec().n >= 15 }
   ];
 }
 function checkAch() {
@@ -4275,7 +4277,7 @@ function btFace(b, cls = "") {
 function openBattle() {
   closeBattle(true);
   document.body.insertAdjacentHTML("beforeend", `<div class="bx" id="bx" role="dialog" aria-modal="true" aria-label="撃退バトル"><div class="bx-in"><button class="bx-x" type="button" id="bxX" aria-label="閉じる">×</button><div id="bxBody"></div></div></div>`);
-  $("bxX").onclick = () => { if (BT) btSelect(); else closeBattle(); };
+  $("bxX").onclick = () => { if (BT && BT.run && BT.st !== "end") gtEnd(true); else if (BT) btSelect(); else closeBattle(); };
   document.addEventListener("keydown", btKey);
   document.addEventListener("visibilitychange", btVis);
   document.body.classList.add("bx-lock");
@@ -4293,6 +4295,7 @@ function btKey(e) {
   if (e.key === "Escape") { $("bxX").click(); return; }
   if (!BT || e.ctrlKey || e.metaKey || e.altKey) return;
   if (BT.st === "ask" && /^[1-4]$/.test(e.key)) { const b = document.querySelectorAll("#bxCards button")[+e.key - 1]; if (b) b.click(); }
+  else if (BT.st === "charm" && /^[1-3]$/.test(e.key)) { const b = document.querySelectorAll("#bxAct [data-ch]")[+e.key - 1]; if (b) b.click(); }
   else if (e.key === "5" && BT.st === "ask") btUlt();
 }
 /* 画面をはなれているあいだは、時間を止める */
@@ -4309,24 +4312,27 @@ function btSelect() {
   $("bxBody").innerHTML = `<div class="bx-sel"><span class="bx-eb">撃退バトル</span><h2>言葉のサインを読んで、<br>言い返せ。</h2>
     <p class="bx-lead">相手の言葉に合う「返しのカード」を切ると、仮面がわれていきます。早いほど、続くほど強い。ただし、ふつうの連絡まで追い返さないこと。</p>
     <div class="bx-opt"><span>${won} / ${BATTLE.bosses.length} 体を撃退</span><button type="button" id="bxSlow" aria-pressed="${btSlow()}"${prefs.easy ? " disabled" : ""}>時間制限：${btSlow() ? "なし（じっくり）" : "あり"}</button></div>
+    ${gtCardHTML()}
     <div class="bx-list">${BATTLE.bosses.map((b, i) => { const r = rec[b.id], op = btOpen(i); return `<button type="button" class="bx-foe${r ? " won" : ""}" data-b="${i}"${op ? "" : " disabled"} style="--h:${b.h}">
       ${btFace(b, op ? "" : "sil")}<span class="bx-ft"><small>${op ? esc(b.t) : "まだ姿が見えない"}</small><b>${op ? esc(b.n) : "？？？"}</b><span>${op ? `クセ：${esc(b.gn)}` : "ひとつ前の相手を撃退すると現れる"}</span></span>${op ? btStars(r ? r.s : 0) : `<i class="bx-lk" aria-hidden="true">鍵</i>`}</button>`; }).join("")}</div></div>`;
   $("bxBody").querySelectorAll("[data-b]").forEach((x) => (x.onclick = () => btStart(+x.dataset.b)));
+  $("gtGo").onclick = gtNew;
   $("bxSlow").onclick = () => { prefs.btSlow = !prefs.btSlow; savePrefs(); btSelect(); $("bxSlow").focus({ preventScroll: true }); };
   $("bx").scrollTop = 0;
 }
-function btStart(i) {
+function btStart(i, run) {
   btStop();
-  const b = BATTLE.bosses[i];
-  const own = shuffle(b.lines), rest = b.all ? shuffle(BATTLE.bosses.filter((x) => x !== b).flatMap((x) => x.lines)) : [];
-  BT = { i, b, hp: b.hp, me: 5, combo: 0, best: 0, ult: 0, turn: 0, hit: 0, miss: [], mad: false, st: "intro", own, rest, safe: shuffle(BATTLE.safe), fake: shuffle(BATTLE.fake), lim: 0, lastNote: true };
+  const b = run ? gtFoe(BATTLE.bosses[i], run) : BATTLE.bosses[i];
+  const fresh = (a) => { const s = shuffle(a); return run ? [...s.filter((l) => run.seen.has(l[1])), ...s.filter((l) => !run.seen.has(l[1]))] : s; };
+  const own = fresh(b.lines), rest = b.all || run ? fresh(BATTLE.bosses.filter((x) => x.id !== b.id).flatMap((x) => x.lines)) : [];
+  BT = { i, b, hp: b.hp, me: run ? run.me : 5, combo: run ? run.combo : 0, best: run ? run.combo : 0, ult: run && run.c.ready ? 2 : 0, run: run || null, max: 5 + ((run && run.c.heart) || 0), sh: !!(run && run.c.shield), turn: 0, hit: 0, miss: [], mad: false, st: "intro", own, rest, safe: shuffle(BATTLE.safe), fake: shuffle(BATTLE.fake), lim: 0, lastNote: true };
   $("bx").className = "bx fight"; $("bx").style.setProperty("--h", b.h);
   $("bxBody").innerHTML = `<div class="bx-fight" id="bxF">
-    <div class="bx-top"><div class="bx-nm"><small>${esc(b.t)}</small><b>${esc(b.n)}</b></div><div class="bx-hp" role="img" aria-label="相手の仮面" id="bxHp"><i></i><em></em></div></div>
+    <div class="bx-top"><div class="bx-nm"><small>${run ? (run.elite ? "強敵" : esc(b.t)) : esc(b.t)}</small><b>${run ? `${run.n}戦目　` : ""}${esc(b.n)}</b></div><div class="bx-hp" role="img" aria-label="相手の仮面" id="bxHp"><i></i><em></em></div></div>
     <div class="bx-ring"><div class="bx-aura"></div>${btFace(b)}<div class="bx-pop" id="bxPop" aria-hidden="true"></div></div>
     <div class="bx-say" id="bxSay" aria-live="polite"><p>${esc(b.open)}</p></div>
     <div class="bx-tm" id="bxTm"><i></i></div>
-    <div id="bxAct"><div class="bx-gm"><b>相手のクセ「${esc(b.gn)}」</b><span>${esc(b.gt)}</span><button type="button" class="bx-go" id="bxGo">勝負する</button></div></div>
+    <div id="bxAct"><div class="bx-gm"><b>${run && run.elite ? "強敵のクセ「すべての手口」" : `相手のクセ「${esc(b.gn)}」`}</b><span>${run && run.elite ? "せかす・まどわす・とりかえす。勝てば冷静さが1つ回復する。" : esc(b.gt)}</span>${gtCost(run) > 1 ? `<span class="gt-warn">まちがえると、冷静さが${gtCost(run)}つへる</span>` : ""}${run && Object.keys(run.c).length ? `<span class="gt-bag">${gtBag(run.c)}</span>` : ""}<button type="button" class="bx-go" id="bxGo">勝負する</button></div></div>
     <div class="bx-bot"><div class="bx-me" id="bxMe"></div><div class="bx-cb" id="bxCb"></div><button type="button" class="bx-ult" id="bxUlt" disabled><b>みんなに相談</b><i><em></em></i></button></div></div>`;
   $("bxGo").onclick = () => btTurn();
   $("bxUlt").onclick = btUlt;
@@ -4336,11 +4342,11 @@ function btHud() {
   const { b } = BT, p = Math.max(0, BT.hp / b.hp);
   $("bxHp").style.setProperty("--p", p); $("bxHp").setAttribute("aria-label", `相手の仮面 のこり${Math.round(p * 100)}%`);
   document.querySelectorAll("#bxF .bx-cr").forEach((c) => c.classList.toggle("on", p < 0.85 - c.dataset.k * 0.22));
-  $("bxMe").innerHTML = `<small>冷静さ</small><span role="img" aria-label="のこり${BT.me}">${[0, 1, 2, 3, 4].map((k) => `<i class="${k < BT.me ? "on" : ""}"></i>`).join("")}</span>`;
+  $("bxMe").innerHTML = `<small>冷静さ</small><span role="img" aria-label="のこり${BT.me}">${Array.from({ length: BT.max }, (_, k) => `<i class="${k < BT.me ? "on" : ""}"></i>`).join("")}</span>`;
   $("bxCb").innerHTML = BT.combo >= 2 ? `<b>${BT.combo}</b> 連続` : "";
-  $("bxUlt").style.setProperty("--u", BT.ult / 4);
-  $("bxUlt").disabled = !(BT.ult >= 4 && BT.st === "ask");
-  $("bxUlt").classList.toggle("ready", BT.ult >= 4);
+  $("bxUlt").style.setProperty("--u", BT.ult / btNeed());
+  $("bxUlt").disabled = !(BT.ult >= btNeed() && BT.st === "ask");
+  $("bxUlt").classList.toggle("ready", BT.ult >= btNeed());
 }
 function btFx(cls, ms = 500) { const f = $("bxF"); if (!f || reduced) return; f.classList.remove(cls); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), ms); }
 function btPop(t, c) { const p = $("bxPop"); if (p) p.innerHTML = `<span class="${c}">${t}</span>`; }
@@ -4357,6 +4363,7 @@ function btDraw() {
   const fromRest = BT.rest.length && (BT.turn % 2 === 0 || !BT.own.length);
   if (!fromRest && !BT.own.length) BT.own = shuffle(b.lines);
   const l = fromRest ? BT.rest.pop() : BT.own.pop();
+  if (BT.run) BT.run.seen.add(l[1]);
   return { cat: l[0], text: l[1], why: l[2], ok: [l[0], ...(l[3] || [])] };
 }
 function btTurn() {
@@ -4364,7 +4371,7 @@ function btTurn() {
   const b = BT.b, q = btDraw();
   BT.turn++; BT.q = q; BT.st = "ask";
   BT.gm = b.all ? ["せかす", "まどわす", "とりかえす"][Math.floor(Math.random() * 3)] : b.gn;
-  const others = shuffle(Object.keys(BATTLE.cards).filter((k) => k !== "safe" && !q.ok.includes(k))).slice(0, q.cat === "safe" ? 3 : 2);
+  const others = shuffle(Object.keys(BATTLE.cards).filter((k) => k !== "safe" && !q.ok.includes(k))).slice(0, (q.cat === "safe" ? 3 : 2) - (btCh("glass") ? 1 : 0));
   const cards = shuffle([...new Set([q.cat, "safe", ...others])]);
   const fog = BT.gm === "まどわす" && !btSlow();
   $("bxSay").innerHTML = q.who ? `<div class="bx-note"><small>${esc(q.who)}</small><p>${esc(q.text)}</p></div>` : `<p>${esc(q.text)}</p>`;
@@ -4372,7 +4379,7 @@ function btTurn() {
   $("bxPop").innerHTML = "";
   $("bxAct").innerHTML = `<div class="bx-cards${fog ? " fog" : ""}${BT.i >= 2 && !btSlow() ? " hard" : ""}" id="bxCards">${cards.map((k, i) => `<button type="button" data-c="${k}" style="--i:${i}"><kbd>${i + 1}</kbd><small>${esc(BATTLE.cards[k][0])}</small><b>${esc(BATTLE.cards[k][1])}</b></button>`).join("")}</div>`;
   $("bxCards").querySelectorAll("button").forEach((x) => (x.onclick = () => btAnswer(x.dataset.c)));
-  BT.lim = btSlow() ? 0 : (BT.gm === "せかす" && b.all ? 7 : b.time) * (BT.mad ? 0.85 : 1) * 1000;
+  BT.lim = btSlow() ? 0 : (BT.gm === "せかす" && b.all ? b.time * 0.8 : b.time) * (BT.mad ? 0.85 : 1) * 1000;
   const tm = $("bxTm"); tm.className = "bx-tm";
   if (BT.lim) { void tm.offsetWidth; tm.style.setProperty("--d", BT.lim + "ms"); tm.className = "bx-tm run"; BT.left = BT.lim; BT.t0 = performance.now(); BT.t = setTimeout(() => btAnswer(null), BT.lim); }
   btHud();
@@ -4384,19 +4391,20 @@ function btAnswer(k) {
   BT.st = "res"; $("bxTm").classList.add("stop");
   document.querySelectorAll("#bxCards button").forEach((x) => { x.disabled = true; x.classList.add(x.dataset.c === q.cat || (ok && x.dataset.c === k) ? "right" : x.dataset.c === k ? "wrong" : "dim"); });
   if (ok) {
-    BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.hit++; BT.ult = Math.min(4, BT.ult + 1);
-    const fast = BT.lim > 0 && used < BT.lim * 0.4;
-    let dmg = Math.round(11 * (1 + 0.12 * Math.min(BT.combo - 1, 5)) * (fast ? 1.4 : 1));
-    if (q.cat === "safe") BT.me = Math.min(5, BT.me + 1);
+    BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.hit++; BT.ult = Math.min(btNeed(), BT.ult + 1);
+    const fast = BT.lim > 0 && used < BT.lim * (0.4 + 0.07 * btCh("bell"));
+    let dmg = Math.round(11 * (1 + (0.12 + 0.04 * btCh("thread")) * Math.min(BT.combo - 1, 5)) * (fast ? 1.4 + 0.2 * btCh("bell") : 1));
+    if (q.cat === "safe") BT.me = Math.min(BT.max, BT.me + (BT.run ? btCh("kind") : 1));
     BT.hp -= dmg;
     btPop(`${fast ? "<small>即答！</small>" : ""}${dmg}`, fast ? "crit" : "hit"); btFx(fast ? "f-crit" : "f-hit"); sfx(fast ? "crit" : "ok");
-    btHud(); btTell(true, q.cat === "safe" ? "ふつうの連絡だと見分けた。冷静さが1つ回復。" : q.why);
+    btHud(); btTell(true, q.cat === "safe" ? (BT.run && !btCh("kind") ? "ふつうの連絡だと見分けた。" : "ふつうの連絡だと見分けた。冷静さが1つ回復。") : q.why);
     BT.nx = setTimeout(btNext, reduced || btSlow() ? 2200 : 1250);
   } else {
-    BT.combo = 0; BT.me--;
+    const guard = BT.sh; BT.sh = false;
+    BT.combo = btCh("memo") ? Math.floor(BT.combo / 2) : 0; if (!guard) BT.me = Math.max(0, BT.me - gtCost(BT.run));
     BT.miss.push(q);
     if (BT.gm === "とりかえす") BT.hp = Math.min(b.hp, BT.hp + 12);
-    btPop(k === null ? "時間切れ" : BT.gm === "とりかえす" ? "回復された" : "ニヤリ", "bad"); btFx("f-bad", 600); sfx("stop");
+    btPop(guard ? "盾が守った" : k === null ? "時間切れ" : BT.gm === "とりかえす" ? "回復された" : "ニヤリ", "bad"); btFx("f-bad", 600); sfx("stop");
     btHud(); btTell(false, q.why, k);
   }
 }
@@ -4411,7 +4419,7 @@ function btNext() {
   clearTimeout(BT.nx);
   if (BT.hp <= 0) return btEnd(true);
   if (BT.me <= 0) return btEnd(false);
-  if (!BT.mad && BT.hp <= BT.b.hp / 2) {
+  if (!BT.mad && (!BT.run || BT.run.elite) && BT.hp <= BT.b.hp / 2) {
     BT.mad = true; BT.st = "mad"; $("bx").classList.add("mad"); btFx("f-mad", 900); sfx("nudge");
     $("bxSay").className = "bx-say in"; $("bxSay").innerHTML = `<p>${esc(BT.b.mad)}</p>`; $("bxPop").innerHTML = "";
     $("bxTm").className = "bx-tm";
@@ -4423,15 +4431,16 @@ function btNext() {
 }
 /* 必殺技：ひとりで戦わない。家族・友だち・188の声が、いっせいに届く */
 function btUlt() {
-  if (!BT || BT.ult < 4 || BT.st !== "ask") return;
-  clearTimeout(BT.t); BT.st = "ult"; BT.ult = 0; BT.hp -= 34; BT.me = Math.min(5, BT.me + 1);
+  if (!BT || BT.ult < btNeed() || BT.st !== "ask") return;
+  clearTimeout(BT.t); BT.st = "ult"; BT.ult = 0; BT.hp -= 34 + 18 * btCh("voice"); if (!BT.run) BT.me = Math.min(BT.max, BT.me + 1);
   $("bxTm").classList.add("stop"); btHud(); sfx("end");
   document.querySelectorAll("#bxCards button").forEach((x) => (x.disabled = true));
   $("bxF").insertAdjacentHTML("beforeend", `<div class="bx-cut" id="bxCut" role="status"><div class="bx-voices" aria-hidden="true">${[["家族", "それ、変だよ"], ["友だち", "いっしょに断ろう"], ["先生", "相談してくれてよかった"], ["188", "お話、聞かせてください"]].map(([a, t], i) => `<span style="--i:${i}"><small>${a}</small>${t}</span>`).join("")}</div><b>みんなに相談</b></div>`);
   const me = BT;
-  BT.nx = setTimeout(() => { if (BT !== me) return; const c = $("bxCut"); if (c) c.remove(); btPop("34", "crit"); btFx("f-crit"); btHud(); BT.nx = setTimeout(btNext, 750); }, 1700);
+  BT.nx = setTimeout(() => { if (BT !== me) return; const c = $("bxCut"); if (c) c.remove(); btPop(34 + 18 * btCh("voice"), "crit"); btFx("f-crit"); btHud(); BT.nx = setTimeout(btNext, 750); }, 1700);
 }
 function btEnd(win) {
+  if (BT.run) return win ? gtWin() : gtEnd();
   const me = BT, b = BT.b;
   BT.st = "end"; btStop();
   if (win) BT.hp = 0;
@@ -4455,11 +4464,83 @@ function btEnd(win) {
   $("bxRe").onclick = () => btStart(me.i); $("bxBk").onclick = btSelect;
   ($("bxNxt") || $("bxRe")).focus({ preventScroll: true });
 }
+/* ===== 連戦：負けるまで戦い、1体ごとに「お守り」を1つえらんで強くなる ===== */
+const GT_RANK = [[0, "これから"], [1, "見習い"], [3, "用心ぶかい人"], [6, "見抜き役"], [10, "町の守り手"], [15, "だまし屋泣かせ"], [20, "仮面くだき"], [30, "だれにも、だまされない人"]];
+const gtRec = () => store.get("dl3-gaunt", null) || { n: 0, c: 0 };
+const gtRank = (n) => GT_RANK.filter(([k]) => n >= k).pop()[1];
+const btCh = (k) => (BT && BT.run && BT.run.c[k]) || 0;
+const btNeed = () => (btCh("phone") ? 3 : 4);
+function gtNew() { gtNext({ n: 1, won: 0, me: 5, combo: 0, best: 0, hit: 0, miss: [], c: {}, seen: new Set(), last: -1, t0: gtRec().n }); }
+function gtNext(run) {
+  /* 同じ相手は続けて出さない。黒幕は5戦ごとの強敵にだけまざる */
+  const elite = run.n % 5 === 0, pool = BATTLE.bosses.map((b, i) => i).filter((i) => i !== run.last && (elite || !BATTLE.bosses[i].all));
+  const i = elite && run.n % 10 === 0 ? BATTLE.bosses.length - 1 : pool[Math.floor(Math.random() * pool.length)];
+  run.last = i; run.elite = elite;
+  btStart(i, run);
+}
+function gtFoe(b, run) {
+  const h = Math.round((50 + run.n * 10 + run.n * run.n * 0.5) * (run.elite ? 1.35 : 1));
+  return { ...b, hp: h, all: b.all || run.elite, time: Math.max(5.5, Math.min(b.time, 11) - run.n * 0.1) * (1 + 0.15 * (run.c.breath || 0)) };
+}
+/* 先へ進むほど、まちがいが重くなる */
+const gtCost = (run) => (!run || run.n <= 10 ? 1 : run.n <= 20 ? 2 : 3);
+function gtSave(run) { const r = gtRec(); if (run.won > r.n || run.best > r.c) store.set("dl3-gaunt", { n: Math.max(r.n, run.won), c: Math.max(r.c, run.best) }); }
+function gtCarry() { const r = BT.run; r.me = BT.me; r.combo = BT.combo; r.best = Math.max(r.best, BT.best); r.hit += BT.hit; r.miss.push(...BT.miss); BT.hit = 0; BT.miss = []; }
+function gtCharms(c, full, n = 3) { return shuffle(Object.keys(BATTLE.charms).filter((k) => !(full && k === "rest") && (c[k] || 0) < BATTLE.charms[k][3])).slice(0, n); }
+const gtBag = (c) => Object.entries(c).map(([k, v]) => `<i title="${esc(BATTLE.charms[k][0])}：${esc(BATTLE.charms[k][2])}" aria-label="${esc(BATTLE.charms[k][0])}${v > 1 ? v + "個" : ""}">${BATTLE.charms[k][1]}${v > 1 ? `<sub>${v}</sub>` : ""}</i>`).join("");
+/* 勝ったら：仮面がわれて、お守りを1つえらぶ */
+function gtWin() {
+  const me = BT, run = BT.run, b = BT.b;
+  BT.st = "charm"; BT.hp = 0; run.won++; btHud(); gtCarry(); gtSave(run); checkAch();
+  $("bx").classList.add("won"); sfx("end");
+  $("bxTm").className = "bx-tm"; $("bxPop").innerHTML = "";
+  $("bxSay").className = "bx-say in"; $("bxSay").innerHTML = `<p>${esc(b.lose)}</p>`;
+  const rec = run.won === run.t0 + 1 && run.t0 > 0, picks = gtCharms(run.c, run.me >= BT.max);
+  $("bxF").classList.add("over");
+  $("bxAct").innerHTML = `<div class="gt-pick"><h2>${run.won}人抜き${rec ? `<small>自己ベスト更新</small>` : ""}</h2><p>お守りを1つえらんで、つぎへ</p>
+    <div class="gt-list">${picks.map((k, i) => { const [n, ic, t] = BATTLE.charms[k], v = run.c[k] || 0; return `<button type="button" data-ch="${k}" style="--i:${i}"><i aria-hidden="true">${ic}</i><span><b>${esc(n)}${v ? `　${v + 1}個目` : ""}</b><small>${esc(t)}</small></span></button>`; }).join("")}</div>
+    <div class="gt-st"><span>冷静さ ${run.me}</span>${Object.keys(run.c).length ? `<span class="gt-bag">${gtBag(run.c)}</span>` : ""}</div></div>`;
+  $("bxAct").querySelectorAll("[data-ch]").forEach((x) => (x.onclick = () => { if (BT !== me || BT.st !== "charm") return; BT.st = "go"; gtTake(run, x.dataset.ch); x.classList.add("got"); sfx("ok"); BT.nx = setTimeout(() => { run.n++; gtNext(run); }, reduced ? 100 : 420); }));
+  $("bxAct").querySelector("[data-ch]").focus({ preventScroll: true });
+}
+function gtTake(run, k) {
+  run.c[k] = (run.c[k] || 0) + 1;
+  const max = 5 + (run.c.heart || 0);
+  run.me = Math.min(max, run.me + (k === "rest" ? 2 : k === "heart" ? 1 : 0) + (run.elite ? 1 : 0));
+  if (k === "rest") delete run.c.rest;
+}
+function gtEnd(quit) {
+  const b = BT.b, run = BT.run;
+  btStop(); BT.st = "end"; gtCarry(); gtSave(run);
+  const xp = 5 + run.won * 6; addXP(xp); checkAch(); sfx(run.won ? "end" : "stop");
+  $("bx").classList.remove("won"); $("bx").classList.add("lost");
+  $("bxF").classList.add("over"); $("bxTm").className = "bx-tm"; $("bxPop").innerHTML = "";
+  const cut = $("bxCut"); if (cut) cut.remove();
+  $("bxSay").className = "bx-say in"; $("bxSay").innerHTML = `<p>${esc(quit ? "……にげるのか。まあ、それが正解かもな。" : b.win)}</p>`;
+  const rec = run.won > run.t0, nx = GT_RANK.find(([k]) => k > run.won);
+  const cnt = {}; run.miss.forEach((q) => (cnt[q.cat] = (cnt[q.cat] || 0) + 1));
+  const weak = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0];
+  const miss = [...new Map(run.miss.map((q) => [q.text, q])).values()].slice(-5);
+  $("bxAct").innerHTML = `<div class="bx-end"><h2>${run.won}人抜き</h2>${rec ? `<span class="gt-new">自己ベスト更新</span>` : ""}
+    <p class="bx-tr"><small>今回の称号</small>${esc(gtRank(run.won))}${nx ? `<small>あと${nx[0] - run.won}人で「${esc(nx[1])}」</small>` : ""}</p>
+    <div class="bx-num"><span><b>${run.hit}</b>見抜いた</span><span><b>${run.best}</b>最大連続</span><span><b>+${xp}</b>XP</span></div>
+    ${Object.keys(run.c).length ? `<div class="gt-st"><span class="gt-bag">${gtBag(run.c)}</span></div>` : ""}
+    ${weak ? `<p class="bx-tr"><small>つぎに気をつけたいサイン</small>${esc(BATTLE.cards[weak[0]][0])}（${weak[1]}回）</p>` : ""}
+    ${miss.length ? `<div class="bx-rev"><b>まちがえた言葉</b>${miss.map((q) => `<p><span>「${esc(q.text)}」</span><small>${esc(BATTLE.cards[q.cat][0])}：${esc(q.why)}</small></p>`).join("")}</div>` : ""}
+    <div class="bx-btns"><button type="button" class="bx-go" id="bxRe">もう一度いどむ</button><button type="button" class="bx-go sub" id="gtCopy">結果をコピー</button><button type="button" class="bx-go sub" id="bxBk">もどる</button></div></div>`;
+  $("bxRe").onclick = gtNew; $("bxBk").onclick = btSelect;
+  $("gtCopy").onclick = async () => { const t = `だまし屋を${run.won}人抜き！（最大${run.best}連続）称号「${gtRank(run.won)}」 #だまされ体験ラボ ${PAGES_URL}#battle`; try { await navigator.clipboard.writeText(t); toast("コピーしました"); } catch (e) { toast("コピーできませんでした"); } };
+  $("bxRe").focus({ preventScroll: true }); $("bx").scrollTop = 0;
+}
+function gtCardHTML() {
+  const op = btOpen(1), r = gtRec();
+  return `<button type="button" class="gt-in" id="gtGo"${op ? "" : " disabled"}><span class="gt-fan" aria-hidden="true">${BATTLE.bosses.slice(1, 4).map((b) => btFace(b)).join("")}</span><span class="bx-ft"><small>${op ? "負けるまで続く" : "カイ先輩を撃退すると、挑戦できる"}</small><b>連戦</b><span>${r.n ? `最高 ${r.n}人抜き「${esc(gtRank(r.n))}」` : "1体ごとに、お守りで強くなる"}</span></span></button>`;
+}
 /* ホームの大きな入口 */
 function battleBannerHTML() {
   const rec = btRec(), won = BATTLE.bosses.filter((b) => rec[b.id]).length, i = Math.min(won, BATTLE.bosses.length - 1), b = BATTLE.bosses[i];
   if (!b) return "";
-  return `<a class="bx-ban" href="#battle" style="--h:${b.h}"><span class="bx-bf">${btFace(b)}</span><span class="bx-bt"><small>撃退バトル　${won} / ${BATTLE.bosses.length} 体</small><b>${won === BATTLE.bosses.length ? "全員撃退。星3つをねらえ" : `${esc(b.n)}が、待っている`}</b><q>${esc(b.open)}</q></span><i class="bx-bg">${won ? "つづきを戦う" : "戦う"}</i></a>`;
+  return `<a class="bx-ban" href="#battle" style="--h:${b.h}"><span class="bx-bf">${btFace(b)}</span><span class="bx-bt"><small>撃退バトル　${won} / ${BATTLE.bosses.length} 体${gtRec().n ? `　連戦 最高${gtRec().n}人抜き` : ""}</small><b>${won === BATTLE.bosses.length ? "全員撃退。つぎは連戦で、何人抜ける？" : `${esc(b.n)}が、待っている`}</b><q>${esc(b.open)}</q></span><i class="bx-bg">${won ? "つづきを戦う" : "戦う"}</i></a>`;
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
