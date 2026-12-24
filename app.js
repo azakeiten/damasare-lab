@@ -257,6 +257,7 @@ function route() {
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
   if (!/^story[23]?$/.test(h)) closeCase(true); else { showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "soudan") closeTown(true); else { closeBattle(true); showView("home"); openTown(); return; }
   if (h !== "battle") closeBattle(true); else { showView("challenge"); openBattle(); return; }
   if (h === "wrap") { showView("home"); openWrap(); return; }
   if (byId(h)) return showView("play", h);
@@ -451,6 +452,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["町", "町の相談所", "町の人の相談にのって、灯りをともす", "#soudan", null, null, `${tnRec().n}/${tnDays()}日`, null],
       ["長", "長編ミステリー", "証拠を集めて推理する、3つの物語", "#story", null, null, `${STORIES.reduce((n, s) => n + cxRec(s).ends.length, 0)}/${STORIES.reduce((n, s) => n + Object.keys(s.ends).length, 0)}`, null],
       ["新", "毎回ちがう話", "場面と手口を組み合わせて、開くたびに新しい話", "#mix", null, null, "", null],
       ["裏", "本音モード", "話を終えたら、だます側の心の声を見ながらもう一度", "#home", null, null, "", "libSec"]
@@ -739,7 +741,7 @@ function renderHome() {
 
   $("v-home").innerHTML = `
   ${dashHTML(t)}
-  ${t.gotEnds ? caseBannerHTML() + battleBannerHTML() : ""}
+  ${t.gotEnds || tnRec().n ? townHTML() + caseBannerHTML() + battleBannerHTML() : ""}
   <div class="hero bleed b-hero${t.gotEnds ? " hero-back" : ""}">
     <div>
       <div class="eyebrow">中高生・大学生のための消費者教育教材</div>
@@ -757,7 +759,7 @@ function renderHome() {
     ${demoHTML()}
   </div>
   ${tapeRun()}
-  ${t.gotEnds ? "" : caseBannerHTML() + battleBannerHTML()}
+  ${t.gotEnds || tnRec().n ? "" : townHTML() + caseBannerHTML() + battleBannerHTML()}
   ${seasonHTML()}
   <div class="stats">
     <div class="stat"><b>${SCENARIOS.length}</b><span>シナリオ</span></div>
@@ -1033,6 +1035,9 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "tn1", ic: "灯", n: "最初の灯り", d: "町の相談所で、1日目の窓口を終える", got: tnRec().n >= 1 },
+    { id: "tnall", ic: "町", n: "灯りのともる町", d: "町の相談所で、8日間の窓口を終える", got: tnRec().n >= tnDays() },
+    { id: "tnstar", ic: "★", n: "名相談員", d: "町の相談所の星を、ぜんぶ集める", got: tnStarSum(tnRec()) >= TOWN.q.length * 3 },
     { id: "bt1", ic: "撃", n: "はじめての撃退", d: "撃退バトルで、1体に勝つ", got: Object.keys(btRec()).length >= 1 },
     { id: "btall", ic: "破", n: "黒幕やぶり", d: "撃退バトルで、黒幕ノーフェイスに勝つ", got: !!btRec().kuromaku },
     { id: "btstar", ic: "星", n: "ゆるがない心", d: "撃退バトルで、星3つを5体から取る", got: Object.values(btRec()).filter((r) => r.s >= 3).length >= 5 },
@@ -4947,6 +4952,104 @@ function caseBannerHTML() {
   let i = STORIES.findIndex((s) => !cxRec(s).ends.length); if (i < 0) i = STORIES.length - 1;
   const s = STORIES[i], r = cxRec(s), done = r.ends.length, bg = (k) => `<svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${CX_BG[k]}</svg>`;
   return `<div class="cx-bw"><a class="cx-ban" href="#story${i ? i + 1 : ""}">${bg(s.bg)}<span class="cx-bc" aria-hidden="true">${s.faces.slice(1).map((f) => cxFace(...f)).join("")}</span><span class="cx-bt"><small>長編ミステリー　第${i + 1}話</small><b>${esc(s.title)}</b><span>${done ? `結末 ${done} / ${Object.keys(s.ends).length} を発見` : r.ch ? `第${r.ch + 1}章「${esc(s.chapters[r.ch].t)}」から` : esc(s.tease)}</span><i>${r.ch && !done ? "つづきを読む" : done ? "もう一度読む" : "読みはじめる"}</i></span></a><div class="cx-po">${STORIES.map((o, j) => { if (j === i) return ""; const n = cxRec(o).ends.length; return `<a href="#story${j ? j + 1 : ""}">${bg(o.bg)}<span class="po-f" aria-hidden="true">${cxFace(...o.faces[1])}</span><span class="po-t"><small>第${j + 1}話　${n ? `結末 ${n}/${Object.keys(o.ends).length}` : "まだ読んでいない"}</small><b>${esc(o.title)}</b></span></a>`; }).join("")}</div></div>`;
+}
+/* ===== 見抜きの町：トップの町の絵と、町の相談所 ===== */
+const TOWN = (window.DL && window.DL.town) || null;
+if (TOWN) Object.assign(CX_CAST, TOWN.cast);
+CX_HAIR.twin = ["M16 100a18 32 0 1 1 36 0a18 32 0 1 1-36 0zM148 100a18 32 0 1 1 36 0a18 32 0 1 1-36 0zM34 74h20v30H34zM146 74h20v30h-20zM40 88C32 40 62 20 100 20s68 20 60 68z", "M44 84C44 46 66 32 100 32s56 14 56 52c-20-4-34-14-42-28C100 72 72 82 44 84z"];
+CX_HAIR.band = ["M38 80C34 30 64 14 100 14s66 16 62 66z", "M42 62h116v18H42zM156 60l24-12-6 18 14 12-32 2z"];
+const tnRec = () => store.get("dl3-town", null) || { n: 0, s: {} };
+const tnDays = () => TOWN.q.length / 3;
+const tnStarSum = (r) => Object.values(r.s).reduce((a, b) => a + b, 0);
+const tnTime = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? ["morn", "おはよう"] : h >= 10 && h < 16 ? ["day", "こんにちは"] : h >= 16 && h < 19 ? ["eve", "おかえり"] : ["night", "こんばんは"]; };
+const VT_B = (() => {
+  const W = (x, y, w = 16, h = 18) => `<rect class="vt-w" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`, R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  return {
+    soudan: `${R(30, 62, 180, 78, "#F3E7CE")}<path d="M14 66L120 14l106 52z" fill="#B4483C"/><path d="M14 66h212v9H14z" fill="#8A342B"/>${R(98, 84, 44, 56, "#7A583C")}${W(46, 88, 36, 28)}${W(158, 88, 36, 28)}<rect x="74" y="38" width="92" height="26" rx="5" fill="#14202F"/><text x="120" y="57" text-anchor="middle" font-size="17" font-weight="700" fill="#F0CE7E">相談所</text><circle cx="134" cy="114" r="3" fill="#F0CE7E"/><path d="M34 140v-22h18v22zM188 140v-22h18v22z" fill="#5E7A5A"/><circle cx="43" cy="114" r="13" fill="#7F9A68"/><circle cx="197" cy="114" r="13" fill="#7F9A68"/>`,
+    cinema: `${R(18, 34, 124, 106, "#5A3A5E")}${R(8, 58, 144, 22, "#F0CE7E")}<text x="80" y="75" text-anchor="middle" font-size="15" font-weight="700" fill="#2B1830">今夜の3本立て</text>${[14, 34, 54, 74, 94, 114, 134].map((x) => `<circle class="vt-w" cx="${x + 5}" cy="54" r="3"/>`).join("")}${R(30, 90, 26, 38, "#C8553D")}${R(104, 90, 26, 38, "#24405E")}${R(66, 94, 28, 46, "#2B1830")}<path d="M56 34l24-22 24 22z" fill="#7A4F80"/>`,
+    dojo: `${R(24, 62, 112, 78, "#E9DCC0")}<path d="M4 66Q40 52 48 30h64q8 22 44 36z" fill="#33425A"/><path d="M42 30h76v7H42z" fill="#22304A"/>${R(62, 84, 36, 56, "#6E4A32")}<path d="M80 84v56" stroke="#4A3020" stroke-width="3"/>${W(34, 88, 18, 22)}${W(108, 88, 18, 22)}<rect x="60" y="66" width="40" height="15" fill="#8A342B"/><text x="80" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#FFF">撃退</text>`,
+    library: `${R(16, 52, 128, 88, "#C9D3D8")}<path d="M8 54L80 18l72 36z" fill="#4E6B7A"/>${[26, 50, 98, 122].map((x) => R(x, 60, 12, 72, "#F4F7F8")).join("")}${R(68, 84, 24, 56, "#5B4330")}${W(68, 60, 24, 16)}<path d="M66 38h13v11H66zM81 38h13v11H81z" fill="#F7F4EC"/>${R(12, 132, 136, 8, "#A9B5BB")}`,
+    school: `${R(10, 58, 140, 82, "#F1EBDD")}${R(58, 28, 44, 112, "#E2D8C2")}<path d="M52 30l28-18 28 18z" fill="#3E7A66"/><circle cx="80" cy="46" r="11" fill="#FFF" stroke="#3E7A66" stroke-width="3"/><path d="M80 46v-6M80 46h5" stroke="#22283A" stroke-width="2"/>${[18, 37, 107, 126].map((x) => W(x, 70) + W(x, 100)).join("")}${R(68, 106, 24, 34, "#3E7A66")}`,
+    board: `${R(28, 66, 8, 74, "#6E5238")}${R(124, 66, 8, 74, "#6E5238")}${R(18, 40, 124, 64, "#8A6A44")}${R(25, 47, 110, 50, "#D9C39A")}<path d="M8 42L80 20l72 22z" fill="#5E7A5A"/><path d="M34 54h26v32H34z" fill="#FFF"/><path d="M68 52h28v20H68z" fill="#F0CE7E"/><path d="M102 56h24v32h-24z" fill="#F2B8A8"/><path d="M39 62h16M39 69h16M39 76h10M107 64h14M107 71h14" stroke="#6B7683" stroke-width="2.5"/>`,
+    koban: `${R(26, 54, 108, 86, "#E3E8EC")}${R(18, 44, 124, 14, "#2B4470")}<circle class="vt-r" cx="80" cy="34" r="10"/>${R(66, 82, 28, 58, "#33507A")}${W(34, 74, 24, 24)}${W(102, 74, 24, 24)}<text x="80" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#2B4470">相談先</text>`
+  };
+})();
+function townHTML() {
+  if (!TOWN) return "";
+  const r = tnRec(), D = tnDays(), [tm, hi] = tnTime(), lv = r.n, ks = Object.keys(TOWN.cast), sc = STORIES.reduce((n, s) => n + cxRec(s).ends.length, 0), bt = Object.keys(btRec()).length;
+  const T = [["cinema", "story", "映画館", "長編ミステリー", `結末 ${sc}`], ["dojo", "battle", "道場", "撃退バトル", `${bt} / ${BATTLE.bosses.length} 体`], ["board", "challenge", "掲示板", "チャレンジ", "日替わり"], ["library", "zukan", "図書館", "サイン図鑑", "手口集"], ["school", "teach", "学校", "授業で使う", "先生向け"], ["koban", "help", "交番", "本当の相談先", "困ったとき"]];
+  const lamp = Array.from({ length: D }, (_, i) => `<i class="${i < lv ? "on" : ""}" style="--i:${i}"></i>`).join("");
+  return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
+  <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
+  <div class="vt-lamps" aria-hidden="true">${lamp}</div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口をひらく`}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
+  <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
+}
+/* 相談所 */
+let TN = null;
+const tnBg = (k) => { const c = [["#BFE0F2", "#FFF3C9", 110], ["#8FC9EE", "#FFF", 80], ["#F6A04D", "#FFE29A", 150]][k] || ["#14213A", "#F6E7B8", 90]; return `<rect width="600" height="400" fill="#E9DCC0"/><rect x="170" y="40" width="260" height="170" fill="${c[0]}"/><circle cx="350" cy="${c[2]}" r="26" fill="${c[1]}"/><path d="M170 180q60-50 130-14t130-20v64H170z" fill="#8FA57A"/><path d="M300 40v170M170 125h260" stroke="#7A583C" stroke-width="7"/><rect x="170" y="40" width="260" height="170" fill="none" stroke="#7A583C" stroke-width="12"/><rect x="26" y="60" width="110" height="150" fill="#7A583C"/>${[0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((i) => `<rect x="${34 + i * 19}" y="${70 + r * 46}" width="15" height="36" fill="${["#B4483C", "#24405E", "#D6A94B", "#5E7A5A"][(i + r) % 4]}"/>`).join("")).join("")}<rect x="470" y="70" width="100" height="70" fill="#14202F"/><text x="520" y="113" text-anchor="middle" font-size="22" font-weight="700" fill="#F0CE7E">相談所</text><rect y="300" width="600" height="100" fill="#A67C4E"/><rect y="290" width="600" height="14" fill="#C79A6B"/>`; };
+function openTown() {
+  closeTown(true); if (!TOWN) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx tn" id="tn" role="dialog" aria-modal="true" aria-label="町の相談所"><div class="cx-in" id="tnIn"></div></div>`);
+  document.addEventListener("keydown", tnKey); document.body.classList.add("bx-lock"); tnMenu();
+}
+function closeTown(silent) {
+  TN = null; document.removeEventListener("keydown", tnKey);
+  const el = $("tn"); if (el) { el.remove(); document.body.classList.remove("bx-lock"); }
+  if (!silent && location.hash === "#soudan") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function tnKey(e) { if (e.key === "Escape") { if (TN) tnMenu(); else closeTown(); } }
+const tnStars = (n) => `<span class="tn-st" role="img" aria-label="3つ中${n}つ">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : ""}">★</i>`).join("")}</span>`;
+function tnMenu() {
+  TN = null; const r = tnRec(), D = tnDays(), nx = Math.min(r.n, D - 1);
+  $("tnIn").innerHTML = `<div class="tn-menu"><button class="cx-x" type="button" id="tnX" aria-label="閉じる">×</button><header><span>町の相談所</span><h2>${r.n >= D ? "灯りのともる町" : `${r.n + 1}日目の窓口`}</h2><p>町の人が、あやしいメッセージや電話のことを相談に来ます。見きわめて、理由を見つけて、言葉をかけよう。1日3人、約3分。</p><button type="button" class="bx-go" id="tnGo">${r.n >= D ? "お祭りの夜を、もう一度見る" : "窓口をひらく"}</button></header>
+    <section><h3>町の人</h3><div class="tn-pp">${Object.entries(TOWN.cast).map(([k, c]) => { const q = TOWN.q.map((x, i) => [x, i]).filter(([x]) => x[0] === k), n = q.filter(([, i]) => r.s[i] !== undefined).length; return `<div class="${n ? "" : "off"}"><span aria-hidden="true">${cxFace(k, n === 3 ? "smile" : "normal")}</span><b>${esc(c.n)}</b><small>${esc(c.r)}</small><em>${n === 3 ? `「${esc(TOWN.thanks[k])}」` : `相談 ${n} / 3`}</em></div>`; }).join("")}</div></section>
+    <section><h3>相談日誌　<small>★ ${tnStarSum(r)} / ${TOWN.q.length * 3}</small></h3><div class="tn-ds">${Array.from({ length: D }, (_, d) => { const s = [0, 1, 2].reduce((a, i) => a + (r.s[d * 3 + i] || 0), 0); return `<button type="button" data-d="${d}"${d <= r.n ? "" : " disabled"}><b>${d + 1}日目</b><small>${d < r.n ? `★ ${s} / 9` : d === r.n ? "今日の窓口" : "まだ"}</small></button>`; }).join("")}</div></section></div>`;
+  $("tnX").onclick = () => closeTown(); $("tnGo").onclick = () => (r.n >= D ? tnFest() : tnStart(nx));
+  $("tnIn").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => tnStart(+b.dataset.d))); $("tn").scrollTop = 0; $("tnX").focus({ preventScroll: true });
+}
+function tnStart(d) { TN = { d, k: 0, got: [] }; tnAsk(); }
+function tnAsk() {
+  const id = TN.d * 3 + TN.k, q = TOWN.q[id], c = TOWN.cast[q[0]]; Object.assign(TN, { id, q, pt: 0, first: true });
+  $("tnIn").innerHTML = `<div class="tn-sg"><svg class="cx-bg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tnBg(TN.k)}</svg><div class="cx-hud"><button class="cx-x" type="button" id="tnX" aria-label="相談所の入口にもどる">×</button><span><small>${TN.d + 1}日目</small><b>${["朝", "昼", "夕方"][TN.k]}・${TN.k + 1}人目</b></span></div><div class="tn-who" id="tnWho" aria-hidden="true">${cxFace(q[0], q[1] ? "sad" : "normal")}</div><div class="tn-ui"><div class="tn-say" id="tnSay" role="status"><b>${esc(c.n)}<small>${esc(c.r)}</small></b><p>${esc(q[2])}</p></div><div class="tn-ds2" id="tnCard"><small>${esc(q[3])}</small>${q[4].map((t, i) => `<button type="button" data-i="${i}" disabled>${esc(t)}</button>`).join("")}</div><div class="tn-act" id="tnAct"></div></div></div>`;
+  $("tnX").onclick = tnMenu; $("tn").scrollTop = 0;
+  $("tnAct").innerHTML = `<p>このメッセージ、どう思う？</p><div class="two"><button type="button" class="ng" data-v="1">あやしい</button><button type="button" class="ok" data-v="0">だいじょうぶ</button></div>`;
+  $("tnAct").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => tnWhy(+b.dataset.v)));
+}
+function tnMark(ok, tx) { sfx(ok ? "ok" : "stop"); const w = document.querySelector(".tn-sg"); w.querySelectorAll(".tn-mk").forEach((x) => x.remove()); w.insertAdjacentHTML("beforeend", `<div class="tn-mk ${ok ? "ok" : "ng"}" aria-hidden="true">${tx}</div>`); }
+function tnWhy(v) {
+  const q = TN.q, ok = v === q[1]; if (ok) TN.pt++; tnMark(ok, ok ? "そのとおり" : "おしい");
+  $("tnCard").classList.add("pick"); $("tnAct").innerHTML = `<p role="status">${ok ? "" : `これは「${q[1] ? "あやしい" : "だいじょうぶ"}」連絡。`}${q[1] ? "あやしいのは、どの言葉？" : "安心できるのは、どの言葉？"}</p>`;
+  const bs = [...$("tnCard").querySelectorAll("[data-i]")];
+  bs.forEach((b) => { b.disabled = false; b.onclick = () => {
+    const i = +b.dataset.i, hit = q[5].includes(i); if (hit) TN.pt++; tnMark(hit, hit ? "見つけた" : "そこじゃない");
+    bs.forEach((x, j) => { x.disabled = true; if (q[5].includes(j)) x.classList.add(q[1] ? "bad" : "good"); else if (x === b) x.classList.add("miss"); });
+    $("tnAct").innerHTML = `<p class="wy" role="status">${esc(q[6])}</p><button type="button" class="bx-go" id="tnN">なんと声をかける？</button>`; $("tnN").onclick = tnAdvice; $("tnN").focus({ preventScroll: true });
+  }; }); bs[0].focus({ preventScroll: true });
+}
+function tnAdvice() {
+  const q = TN.q; $("tnCard").hidden = true;
+  $("tnAct").innerHTML = `<p>${esc(TOWN.cast[q[0]].n)}に、なんと声をかける？</p><div class="cx-cs">${shuffle([0, 1, 2]).map((i) => `<button type="button" data-a="${i}">${esc(q[7][i][0])}</button>`).join("")}</div>`;
+  $("tnAct").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
+    const a = q[7][+b.dataset.a]; if (a[1] === 2) TN.pt++; tnMark(a[1] === 2, ["とどかなかった", "あと少し", "心にとどいた"][a[1]]);
+    $("tnWho").innerHTML = cxFace(q[0], a[3]); $("tnWho").className = "tn-who m-" + a[3];
+    if (a[1] === 2 && btAnim()) $("tnWho").insertAdjacentHTML("beforeend", `<div class="tn-ht">${[0, 1, 2, 3, 4, 5].map((i) => `<i style="--x:${10 + i * 15}%;--w:${i * 0.1}s">♥</i>`).join("")}</div>`);
+    $("tnSay").querySelector("p").textContent = a[2]; TN.got.push(TN.pt);
+    const best = q[7].find((x) => x[1] === 2)[0], r = tnRec(); r.s[TN.id] = Math.max(r.s[TN.id] || 0, TN.pt); store.set("dl3-town", r);
+    $("tnAct").innerHTML = `<div class="tn-rs">${tnStars(TN.pt)}${a[1] === 2 ? "" : `<p class="wy"><b>こんな言葉なら</b>${esc(best)}</p>`}<button type="button" class="bx-go" id="tnN">${TN.k < 2 ? "つぎの人をよぶ" : "窓口をしめる"}</button></div>`;
+    $("tnN").onclick = () => { if (++TN.k < 3) tnAsk(); else tnClose(); }; $("tnN").focus({ preventScroll: true });
+  })); $("tnAct").querySelector("[data-a]").focus({ preventScroll: true });
+}
+function tnClose() {
+  const r = tnRec(), d = TN.d, D = tnDays(), nw = d === r.n, sum = TN.got.reduce((a, b) => a + b, 0); if (nw) r.n++; store.set("dl3-town", r); addXP(nw ? 30 : 10); checkAch();
+  sfx("end");
+  $("tnIn").innerHTML = `<div class="tn-ng"><div class="tn-lm" aria-hidden="true">${Array.from({ length: D }, (_, i) => `<i class="${i < r.n ? "on" : ""}${nw && i === d ? " new" : ""}"></i>`).join("")}</div><small>${d + 1}日目の窓口、おしまい</small><h2>${nw ? "町に、灯りがひとつともった" : "おつかれさま"}</h2><p class="sm">★ ${sum} / 9</p><div class="tn-lt">${[0, 1, 2].map((i) => { const q = TOWN.q[d * 3 + i]; return `<div><span aria-hidden="true">${cxFace(q[0], "smile")}</span><div><b>${esc(TOWN.cast[q[0]].n)}　${tnStars(TN.got[i])}</b><p>${esc(q[8])}</p></div></div>`; }).join("")}</div><div class="bx-btns"><button type="button" class="bx-go" id="tnN">${d + 1 < D ? `${d + 2}日目へ` : "お祭りの広場へ"}</button><button type="button" class="bx-go sub" id="tnB">相談所の入口へ</button></div></div>`;
+  $("tnN").onclick = () => (d + 1 < D ? tnStart(d + 1) : tnFest()); $("tnB").onclick = tnMenu; $("tn").scrollTop = 0; $("tnN").focus({ preventScroll: true });
+}
+function tnFest() {
+  TN = TN || { d: 0 }; const r = tnRec(), ks = Object.keys(TOWN.cast); confetti(); sfx("end");
+  $("tnIn").innerHTML = `<div class="tn-ng fest"><div class="tn-ln" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="--x:${i * 8.6}%;--y:${Math.round(26 * Math.sin(i / 11 * Math.PI))}px;--w:-${i * 0.4}s"></i>`).join("")}</div><small>土曜日の夜・広場</small><h2>灯りのともる町</h2><p>24件の相談が終わった。広場に集まった人たちは、もう、きみがいなくても声をかけ合える。それでも、みんながきみに手をふっている。</p><div class="tn-cr">${ks.map((k, i) => `<div style="--w:${i * 0.15}s"><span aria-hidden="true">${cxFace(k, "smile")}</span><b>${esc(TOWN.cast[k].n)}</b><p>${esc(TOWN.thanks[k])}</p></div>`).join("")}</div><p class="sm">集めた ★ ${tnStarSum(r)} / ${TOWN.q.length * 3}</p><p>だまされない町は、うたがう町ではなく、「ちょっと聞いて」と言える町だった。</p><div class="bx-btns"><button type="button" class="bx-go" id="tnB">相談所の入口へ</button></div></div>`;
+  $("tnB").onclick = tnMenu; $("tn").scrollTop = 0; $("tnB").focus({ preventScroll: true });
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
