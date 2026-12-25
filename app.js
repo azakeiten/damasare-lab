@@ -256,7 +256,8 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "shinbun") closeNews(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openNews(); return; }
   if (h !== "mimawari") closeWatch(true); else { closeTown(true); closeBattle(true); showView("home"); openWatch(); return; }
   if (h !== "soudan") closeTown(true); else { closeBattle(true); showView("home"); openTown(); return; }
   if (h !== "battle") closeBattle(true); else { showView("challenge"); openBattle(); return; }
@@ -453,6 +454,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["新", "見抜き新聞", "うわさを調べて、町の新聞の一面を作る", "#shinbun", null, null, `結末${nwRec().e.length}/4`, null],
       ["提", "夜の見回り", "提灯を持って歩き、化けギツネをさがす", "#mimawari", null, null, `葉っぱ${mwRec().n}/4`, null],
       ["町", "町の相談所", "町の人の相談にのって、灯りをともす", "#soudan", null, null, `${tnRec().n}/${tnDays()}日`, null],
       ["長", "長編ミステリー", "証拠を集めて推理する、3つの物語", "#story", null, null, `${STORIES.reduce((n, s) => n + cxRec(s).ends.length, 0)}/${STORIES.reduce((n, s) => n + Object.keys(s.ends).length, 0)}`, null],
@@ -1037,6 +1039,9 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "nw1", ic: "刷", n: "はじめての一面", d: "見抜き新聞の第1号を刷る", got: nwRec().n >= 1 },
+    { id: "nwl", ic: "紙", n: "町の灯台", d: "見抜き新聞で「町の灯台」の結末を見る", got: nwRec().e.includes("light") },
+    { id: "nwp", ic: "確", n: "うらを取る人", d: "見抜き新聞で、15のネタをぜんぶ正しく判断する", got: nwRec().best >= 15 },
     { id: "mw1", ic: "提", n: "見回り隊", d: "夜の見回りで、最初の通りを終える", got: mwRec().n >= 1 },
     { id: "mwstar", ic: "油", n: "くもりのない灯り", d: "夜の見回りの4つの通りを、油をへらさずに終える", got: mwStarSum(mwRec()) >= 12 },
     { id: "mwend", ic: "狐", n: "宵丸の友だち", d: "お社で「番ギツネ」の結末を見る", got: mwRec().e.includes("guard") },
@@ -4694,7 +4699,7 @@ function cxBgm(k) {
   const [ms, top, bass] = CX_SONG[k]; let i = 0;
   const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
   cxBeat = setInterval(() => {
-    if (!(CX || MW) || !actx || document.hidden) return;
+    if (!(CX || MW || NW) || !actx || document.hidden) return;
     try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
     i++;
   }, ms);
@@ -4970,6 +4975,7 @@ const tnTime = () => { const h = new Date().getHours(); return h >= 5 && h < 10 
 const VT_B = (() => {
   const W = (x, y, w = 16, h = 18) => `<rect class="vt-w" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`, R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
   return {
+    news: `${R(34, 40, 172, 102, "#8C5A44")}${R(26, 32, 188, 12, "#6B4032")}${R(52, 8, 136, 30, "#F4EBD6")}<text x="120" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#22201C">見抜き新聞</text>${[48, 82, 142, 176].map((x) => W(x, 54, 20, 26)).join("")}${R(98, 92, 44, 50, "#3B2A20")}${W(103, 98, 15, 38)}${W(122, 98, 15, 38)}${R(44, 96, 44, 46, "#4A5568")}<circle cx="66" cy="112" r="10" fill="#C5CED6"/>${R(56, 124, 34, 8, "#F4EBD6")}${[0, 1, 2, 3].map((i) => R(158 - i, 134 - i * 7, 40 + i * 2, 6, i % 2 ? "#E4D8BE" : "#F4EBD6")).join("")}`,
     watch: `<path d="M0 142Q60 74 120 70t120 72z" fill="#33593A"/><circle cx="120" cy="58" r="44" fill="#F6E7B8"/>${R(66, 44, 14, 98, "#A5332A")}${R(160, 44, 14, 98, "#A5332A")}<path d="M34 24q86 18 172 0l6 16q-92 18-184 0z" fill="#C8443C"/>${R(52, 58, 136, 10, "#C8443C")}<path d="M100 142l8-52h24l8 52z" fill="#8B8794"/><path d="M104 118h32M106 104h28M102 131h36" stroke="#5E5A68" stroke-width="3"/>${[40, 200].map((x) => `<path d="M${x} 66v14" stroke="#22283A" stroke-width="3"/><rect x="${x - 10}" y="80" width="20" height="28" rx="9" fill="#FFB53C"/>`).join("")}<path d="M112 90q-2-16 0-22l6 6h6l6-6q2 10 0 22z" fill="#E08A3C"/>`,
     soudan: `${R(30, 62, 180, 78, "#F3E7CE")}<path d="M14 66L120 14l106 52z" fill="#B4483C"/><path d="M14 66h212v9H14z" fill="#8A342B"/>${R(98, 84, 44, 56, "#7A583C")}${W(46, 88, 36, 28)}${W(158, 88, 36, 28)}<rect x="74" y="38" width="92" height="26" rx="5" fill="#14202F"/><text x="120" y="57" text-anchor="middle" font-size="17" font-weight="700" fill="#F0CE7E">相談所</text><circle cx="134" cy="114" r="3" fill="#F0CE7E"/><path d="M34 140v-22h18v22zM188 140v-22h18v22z" fill="#5E7A5A"/><circle cx="43" cy="114" r="13" fill="#7F9A68"/><circle cx="197" cy="114" r="13" fill="#7F9A68"/>`,
     cinema: `${R(18, 34, 124, 106, "#5A3A5E")}${R(8, 58, 144, 22, "#F0CE7E")}<text x="80" y="75" text-anchor="middle" font-size="15" font-weight="700" fill="#2B1830">今夜の3本立て</text>${[14, 34, 54, 74, 94, 114, 134].map((x) => `<circle class="vt-w" cx="${x + 5}" cy="54" r="3"/>`).join("")}${R(30, 90, 26, 38, "#C8553D")}${R(104, 90, 26, 38, "#24405E")}${R(66, 94, 28, 46, "#2B1830")}<path d="M56 34l24-22 24 22z" fill="#7A4F80"/>`,
@@ -4988,7 +4994,7 @@ function townHTML() {
   return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
   <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
   <div class="vt-lamps" aria-hidden="true">${lamp}</div>
-  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口をひらく`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "化けギツネをさがす"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
   <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
 }
 /* 相談所 */
@@ -5239,6 +5245,109 @@ function mwShrine() {
       say(e.tx, () => { const r = mwRec(); if (!r.e.includes(e.k)) { r.e.push(e.k); addXP(30); } store.set("dl3-watch", r); checkAch(); sfx("end"); if (e.k === "guard") confetti(); pg(e.k === "guard" ? "きみの見回りは、町の声になった。" : "べつの言葉をかけたら、どうなっていただろう。", `<p class="nt">結末 ${r.e.length} / 3</p><button type="button" class="bx-go" id="mwK">地図へもどる</button>`, `<small>結末</small><h2>${e.h}</h2>`); $("mwK").onclick = mwMenu; $("mwK").focus({ preventScroll: true }); });
     })); $("mwIn").querySelector("[data-e]").focus({ preventScroll: true });
   });
+}
+/* ===== 見抜き新聞：うわさを調べて、一面を作る ===== */
+const NEWS = (window.DL && window.DL.news) || null;
+let NW = null;
+const nwRec = () => store.get("dl3-news", null) || { cur: null, log: {}, e: [], best: 0, n: 0 };
+const nwQ = (d, k) => NEWS.days[d].q[k];
+const NW_V = { y: "のせる", w: "確認中", n: "のせない" };
+const nwPt = (t, v) => (t === v ? 1 : v === "y" ? -3 : -1);
+const nwSold = (tr) => 200 + tr * 90;
+const NW_IMG = (() => {
+  const R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`, C = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`, T = (x, y, t, z, c = "#22283A") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-weight="700" fill="${c}">${t}</text>`, sky = (a, b) => R(0, 0, 300, 180, a) + R(0, 100, 300, 80, b);
+  return {
+    croc: sky("#BFD9DE", "#5E8F8A") + `<path d="M0 100q70-34 150-14t150-6v24H0z" fill="#7F9A68"/>` + R(232, 44, 5, 56, "#56637A") + R(204, 30, 62, 28, "#2B5E9A", 3) + T(235, 49, "DANGER", 13, "#FFF") + `<path d="M50 136q20-18 60-16l20-10 14 8 16-6 12 8 14-4 10 8q40 0 62 16-40 14-90 10-70 6-118-14z" fill="#4C6B3E"/><path d="M196 138l8 7 8-6 8 7 8-6 8 5" stroke="#FFF" stroke-width="3" fill="none"/>` + C(188, 121, 5, "#F0CE7E") + C(188, 121, 2, "#111") + `<path d="M20 160h90M150 166h110" stroke="#A9CCC8" stroke-width="4"/>`,
+    cat: sky("#D9E4EA", "#8B8794") + R(20, 24, 92, 34, "#FFF", 4) + R(20, 46, 92, 12, "#3E7A66") + T(66, 42, "見抜き駅", 14) + R(190, 20, 90, 80, "#5B7F9C") + R(200, 32, 30, 36, "#DDEBF2") + R(240, 32, 30, 36, "#DDEBF2") + `<path d="M112 168q-4-50 38-50t38 50z" fill="#F0A84E"/><path d="M118 74l6-28 20 14h14l20-14 6 28q0 40-33 42-33-2-33-42z" fill="#F0A84E"/><path d="M118 62q33-34 66 0v8h-66z" fill="#22304A"/><path d="M112 68h78v7h-78z" fill="#111B2C"/>` + C(151, 56, 6, "#F0CE7E") + C(138, 88, 5, "#22283A") + C(164, 88, 5, "#22283A") + `<path d="M144 99q7 7 14 0M116 94h-18M116 102l-16 5M186 94h18M186 102l16 5" stroke="#22283A" stroke-width="2.500" fill="none"/>`,
+    shelf: R(0, 0, 300, 180, "#E6E2D8") + [30, 80, 130].map((y) => R(16, y + 32, 268, 8, "#9AA3AC")).join("") + R(16, 14, 8, 166, "#9AA3AC") + R(276, 14, 8, 166, "#9AA3AC") + [[40, 36], [230, 136]].map(([x, y]) => R(x, y, 30, 26, "#FFF", 5) + C(x + 15, y + 13, 5, "#C9B48E")).join("") + R(108, 82, 84, 26, "#FFFDF7") + T(150, 100, "品切れ", 17, "#A5332A"),
+    graph: R(0, 0, 300, 180, "#FFF9EC") + T(160, 28, "朝ごはんで成績2倍！", 20, "#A5332A") + `<path d="M62 44v104h210" stroke="#22283A" stroke-width="4" fill="none"/>` + T(42, 152, "50", 16) + T(42, 62, "56", 16) + R(96, 114, 56, 32, "#9AA7B4") + R(190, 60, 56, 86, "#E0703A") + T(124, 168, "食べない", 14) + T(218, 168, "食べる", 14) + `<path d="M130 100q26-44 52-44l-8-8M182 56l-10 8" stroke="#A5332A" stroke-width="5" fill="none"/>`,
+    books: R(0, 0, 300, 180, "#E9DCC0") + [16, 70, 124].map((y, r) => R(14, y + 46, 272, 7, "#7A583C") + Array.from({ length: 15 }, (_, i) => R(18 + i * 18, y + ((i * 7 + r * 5) % 12), 14, 46 - ((i * 7 + r * 5) % 12), ["#B4483C", "#24405E", "#D6A94B", "#5E7A5A", "#7A4F80"][(i * 3 + r) % 5])).join("")).join("") + R(98, 62, 104, 46, "#FFFDF7", 4) + T(150, 91, "過去最高", 20, "#24405E"),
+    tea: R(0, 0, 300, 180, "#F3E7CE") + `<path d="M70 66h88v50q0 36-44 36t-44-36z" fill="#3E7A66"/><path d="M158 80q34-2 30 26t-34 20" stroke="#3E7A66" stroke-width="11" fill="none"/><path d="M92 54q-10-14 0-26M116 54q-10-14 0-26M138 54q-10-14 0-26" stroke="#B9A98A" stroke-width="5" fill="none"/>` + `<path d="M238 26l9 16 18-4-4 18 17 9-17 9 4 18-18-4-9 16-9-16-18 4 4-18-17-9 17-9-4-18 18 4z" fill="#C8553D"/>` + T(238, 70, "98%", 19, "#FFF") + T(222, 136, "個人の感想です", 11, "#6B6250"),
+    star: sky("#7FA9B8", "#2F5560") + R(14, 26, 84, 40, "#7A4F80", 4) + `<path d="M26 40l12 8-8 8 14-2M52 38l4 18 8-12 4 14M78 40l-6 14 14-2" stroke="#FFF" stroke-width="4" fill="none"/>` + `<path d="M84 180q4-58 66-62 62 4 66 62z" fill="#22304A"/><path d="M118 70q0-38 32-38t32 38q0 44-32 46-32-2-32-46z" fill="#F6CFAC"/><path d="M112 72q-6-52 38-52t38 52q-10-24-32-28-26 4-44 28z" fill="#3B2A22"/>` + R(124, 68, 22, 13, "#22283A", 5) + R(154, 68, 22, 13, "#22283A", 5) + `<path d="M138 96q12 9 24 0" stroke="#8C3F36" stroke-width="4" fill="none"/><path d="M196 178v-40" stroke="#22304A" stroke-width="22"/>` + C(210, 122, 15, "#F6CFAC") + [-50, -30, -10, 10, 30, 52].map((a) => `<path d="M210 116v-26" transform="rotate(${a} 210 122)" stroke="#F6CFAC" stroke-width="8" stroke-linecap="round"/>`).join(""),
+    mayor: R(0, 0, 300, 180, "#33507A") + [30, 90, 210, 270].map((x) => R(x - 20, 10, 40, 22, "#4A6A94", 3)).join("") + `<path d="M96 180q4-56 54-58 50 2 54 58z" fill="#22283A"/><path d="M140 124h20l-10 40z" fill="#C8553D"/><path d="M118 76q0-36 32-36t32 36q0 42-32 44-32-2-32-44z" fill="#F0C6A0"/><path d="M116 72q-2-40 34-40t34 40l-8-16h-52z" fill="#8B8F96"/><path d="M130 72h12M158 72h12" stroke="#22283A" stroke-width="5"/><ellipse cx="150" cy="98" rx="10" ry="7" fill="#8C3F36"/>` + R(36, 142, 228, 28, "#000") + T(150, 162, "「税金は好きに使う」", 18, "#FFE45C"),
+    meteor: R(0, 0, 300, 180, "#101B3A") + Array.from({ length: 30 }, (_, i) => C((i * 67) % 300, (i * 41) % 130, 1 + (i % 3) * 0.6, "#FFF")).join("") + [[90, 40, 70], [190, 26, 54], [250, 74, 48], [60, 96, 40]].map(([x, y, l]) => `<path d="M${x} ${y}l${-l} ${l * 0.6}" stroke="#F6E7B8" stroke-width="3" opacity=".8"/>` + C(x, y, 4, "#FFF")).join("") + `<path d="M0 180v-26q60-30 130-12t170-10v48z" fill="#0A1222"/><path d="M200 144a26 26 0 0 1 52 0v12h-52z" fill="#33456A"/>`,
+    car: sky("#C9D6DC", "#6E7681") + R(0, 60, 300, 42, "#A89C88") + `<path d="M84 96l20-46h92l20 46z" fill="#4A4F5C"/><path d="M98 92l14-34h76l14 34z" fill="#BFD9E6"/>` + R(64, 92, 172, 56, "#4A4F5C", 14) + R(74, 144, 30, 20, "#1B1E28", 5) + R(196, 144, 30, 20, "#1B1E28", 5) + C(88, 112, 11, "#FFF3C2") + C(212, 112, 11, "#FFF3C2") + R(112, 100, 76, 9, "#2E323D", 3) + R(118, 116, 64, 25, "#FFF", 3) + T(150, 135, "12-34", 18, "#1F6A4A"),
+    bread: R(0, 0, 300, 180, "#E8D3B4") + R(0, 120, 300, 60, "#A67C4E") + R(150, 18, 130, 40, "#7A583C", 4) + T(215, 45, "駅前パン", 20, "#F0CE7E") + `<ellipse cx="92" cy="134" rx="70" ry="20" fill="#FFF"/><ellipse cx="92" cy="132" rx="54" ry="13" fill="none" stroke="#33507A" stroke-width="4" stroke-dasharray="7 6"/><path d="M48 126q4-36 44-36t46 36q-46 12-90 0z" fill="#D08A3E"/><path d="M68 108l10 14M88 102l10 16M108 104l10 14" stroke="#F3D9A8" stroke-width="5"/>` + `<path d="M186 142q0-28 34-28t36 28z" fill="#C0762E"/>` + T(216, 88, "★☆☆☆☆", 20, "#B4483C"),
+    park: sky("#CFE6F2", "#9BB37A") + `<path d="M20 112h260" stroke="#C9A24A" stroke-width="6" stroke-dasharray="20 10"/>` + R(92, 40, 116, 72, "#FFFDF7", 3) + R(98, 112, 7, 40, "#6E5238") + R(195, 112, 7, 40, "#6E5238") + T(150, 66, "公園ができます", 14, "#33593A") + `<path d="M118 100l10-22h8l26 22" stroke="#C8553D" stroke-width="6" fill="none"/>` + C(178, 88, 10, "#7FAF68") + R(176, 94, 4, 10, "#7A583C") + [30, 256].map((x) => C(x, 88, 22, "#7F9A68") + R(x - 3, 104, 6, 32, "#7A583C")).join(""),
+    dam: sky("#8E9AA6", "#5C6E74") + `<path d="M0 60q50-40 110-20l80 4q60-30 110 10v80H0z" fill="#5E6E5A"/><path d="M60 62h180l-18 88H78z" fill="#B9BDBF"/>` + [92, 130, 168].map((x) => `<path d="M${x} 80h26l8 78h-42z" fill="#EAF2F5"/>`).join("") + `<path d="M50 156q50-20 100 0t110 0v24H50z" fill="#D5E3E8"/>` + T(246, 28, "6年前 8/14", 13, "#FFE45C") + `<path d="M20 12l-10 24M60 8l-10 24M110 14l-10 22" stroke="#DDE6EA" stroke-width="2"/>`,
+    tap: R(0, 0, 300, 180, "#DDE7EA") + R(0, 146, 300, 34, "#9FB0B8") + `<path d="M60 44h96q26 0 26 28v8h-26v-10H60z" fill="#8C99A3"/>` + R(100, 24, 14, 22, "#8C99A3") + R(84, 16, 46, 12, "#6B7782", 5) + `<path d="M160 80h18v52h-18z" fill="#B59A66"/><path d="M130 118h78l-8 42h-62z" fill="#C9B27C" stroke="#FFF" stroke-width="5"/>`,
+    gym: sky("#54627A", "#3A4458") + `<path d="M30 72q120-60 240 0v84H30z" fill="#D9C39A"/><path d="M22 76q128-70 256 0l-4 8q-124-60-248 0z" fill="#8A342B"/>` + R(116, 94, 68, 62, "#FFE29A") + R(148, 94, 4, 62, "#8A6A44") + R(98, 50, 104, 28, "#2F7A4E", 4) + T(150, 70, "避難所", 19, "#FFF") + [52, 78, 200, 226].map((x) => R(x, 100, 20, 22, "#FFE29A")).join("") + Array.from({ length: 12 }, (_, i) => `<path d="M${i * 27} ${(i * 31) % 60}l-8 22" stroke="#C5D2E0" stroke-width="2"/>`).join("")
+  };
+})();
+const nwPic = (q, mark) => `<svg viewBox="0 0 300 180" class="nw-pic" role="img" aria-label="ネタの写真">${NW_IMG[q.i]}${mark ? `<circle class="mk" cx="${q.p[0]}" cy="${q.p[1]}" r="34" fill="none" stroke="#D8322B" stroke-width="6"/>` : ""}</svg>`;
+function openNews() {
+  closeNews(true); if (!NEWS) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx nw" id="nw" role="dialog" aria-modal="true" aria-label="見抜き新聞の編集室"><div class="cx-in" id="nwIn"></div></div>`);
+  document.addEventListener("keydown", nwKey); document.body.classList.add("bx-lock"); nwMenu();
+}
+function closeNews(silent) {
+  if (!$("nw")) return; if (NW) clearTimeout(NW.tm); NW = null; cxBgm();
+  document.removeEventListener("keydown", nwKey); $("nw").remove(); document.body.classList.remove("bx-lock");
+  if (!silent && location.hash === "#shinbun") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function nwKey(e) { if (e.key === "Escape") { if ($("nwMg")) $("nwMg").remove(); else if (NW) nwMenu(); else closeNews(); } }
+function nwSet(html) { if (NW) clearTimeout(NW.tm); $("nwIn").innerHTML = html; $("nw").scrollTop = 0; }
+/* 一面：決めたとおりに組みあがる */
+function nwPage(d, ch, tr) {
+  const it = [0, 1, 2].map((k) => { const q = nwQ(d, k), v = ch[k]; return { q, v, o: v === "y" ? 0 : v === "w" ? 1 : 2, h: v === "n" ? q.alt[0] : v === "w" && q.wt ? q.wt[0] : q.h, b: v === "y" ? q.b : v === "w" ? (q.wt ? q.wt[1] : "この話は、いま確認しています。まだ、本当かどうか分かりません。分かり次第お知らせします。") : q.alt[1] }; }).sort((a, b) => a.o - b.o);
+  const [a, b, c] = it, tag = (x) => (x.v === "w" ? `<em>確認中</em>` : ""), pic = (x) => (x.v === "n" ? "" : nwPic(x.q));
+  return `<article class="nw-pp" aria-label="見抜き新聞 第${d + 1}号"><header><b>見抜き新聞</b><span>第${d + 1}号${d === 4 ? "　号外" : ""}<br>発行 ${nwSold(tr)}部</span></header><div class="ld"><h3>${tag(a)}${esc(a.h)}</h3><div>${pic(a) || `<div class="orn" aria-hidden="true">${mascot("nw-ms")}</div>`}<p>${esc(a.b)}</p></div></div><div class="sb">${[b, c].map((x) => `<section><h4>${tag(x)}${esc(x.h)}</h4>${pic(x)}<p>${esc(x.b)}</p></section>`).join("")}</div><footer>「速さより、確かさ」　見抜きの町 編集室</footer></article>`;
+}
+function nwMenu() {
+  if (NW) clearTimeout(NW.tm); NW = null; cxBgm(); const r = nwRec(), cu = r.cur, D = NEWS.days.length, lg = Object.entries(r.log);
+  nwSet(`<div class="nw-menu"><button class="cx-x" type="button" id="nwX" aria-label="閉じる">×</button><header><small>編集長になる</small><h2>見抜き新聞</h2><p>うわさ、写真、数字、動画。町にとどく15のネタを、しめ切りまでに調べて、のせるかどうかを決めよう。きみの決めた一面が、翌朝、町を動かす。</p><div class="bx-btns"><button type="button" class="bx-go" id="nwGo">${cu ? `${cu.d + 1}日目のつづきから` : r.n ? "もう一度、1日目から" : "編集室に入る"}</button>${cu ? `<button type="button" class="bx-go sub" id="nwNew">1日目からやりなおす</button>` : ""}</div></header>
+    ${lg.length ? `<section><h3>これまでの一面</h3><div class="nw-bk">${lg.map(([d, x]) => `<button type="button" data-d="${d}" aria-label="第${+d + 1}号を読む"><b>第${+d + 1}号</b><span>${esc(NEWS.days[d].n)}</span><small>正しい判断 ${x[0].filter((v, k) => v === nwQ(+d, k).t).length} / 3</small></button>`).join("")}</div></section>` : `<div class="nw-dm" aria-hidden="true">${nwPage(0, ["n", "y", "n"], 6)}</div>`}
+    <section><h3>見た結末　<small>${r.e.length} / 4</small></h3><div class="nw-es">${Object.entries(NEWS.ends).map(([k, e]) => `<span class="${r.e.includes(k) ? "on" : ""}">${r.e.includes(k) ? e.h : "？？？"}</span>`).join("")}</div></section></div>`);
+  const st = () => { NW = { d: 0, tr: 6, hit: 0 }; nwDay(); };
+  $("nwX").onclick = () => closeNews(); $("nwGo").onclick = () => { if (cu) { NW = { ...cu }; nwDay(); } else st(); }; if ($("nwNew")) $("nwNew").onclick = st;
+  $("nwIn").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { const x = r.log[b.dataset.d]; $("nw").insertAdjacentHTML("beforeend", `<div class="nw-mg" id="nwMg"><button class="cx-x" type="button" id="nwMx" aria-label="とじる">×</button>${nwPage(+b.dataset.d, x[0], x[1])}</div>`); $("nwMx").onclick = () => { $("nwMg").remove(); b.focus(); }; $("nwMx").focus(); }));
+  $("nwX").focus({ preventScroll: true });
+}
+function nwDay() {
+  const D = NEWS.days[NW.d]; Object.assign(NW, { k: 0, hr: D.hr, ch: [null, null, null], un: [[], [], []] });
+  const r = nwRec(); r.cur = { d: NW.d, tr: NW.tr, hit: NW.hit }; store.set("dl3-news", r); cxBgm(NW.d === 4 ? "tense" : "calm");
+  nwSet(`<div class="nw-in${NW.d === 4 ? " storm" : ""}"><button class="cx-x" type="button" id="nwX" aria-label="編集室の入口にもどる">×</button><small>${NW.d + 1}日目</small><h2>${esc(D.n)}</h2><div class="nw-sec" aria-hidden="true">${cxFace("lin", "normal")}</div><p><b>編集部のリン</b>${esc(D.say)}</p><button type="button" class="bx-go" id="nwK">机に向かう</button></div>`);
+  $("nwX").onclick = nwMenu; $("nwK").onclick = () => nwDesk(); $("nwK").focus({ preventScroll: true });
+}
+function nwDesk(fc) {
+  const D = NEWS.days[NW.d], q = D.q[NW.k], un = NW.un[NW.k], all = NW.ch.every(Boolean), ps = 100 * NW.hr / D.hr, sc = $("nw").scrollTop;
+  nwSet(`<div class="nw-ds${NW.d === 4 ? " storm" : ""}"><div class="nw-top"><button class="cx-x" type="button" id="nwX" aria-label="編集室の入口にもどる">×</button><div class="ck"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#FFFDF7" stroke="#F0CE7E" stroke-width="5"/><path d="M30 30V12" stroke="#22283A" stroke-width="4" stroke-linecap="round" style="transform:rotate(${(12 - NW.hr) * 30}deg);transform-origin:30px 30px"/><circle cx="30" cy="30" r="4" fill="#C8443C"/></svg><span><small>しめ切りまで</small><b>あと${NW.hr}時間</b></span></div><div class="tr"><small>町の信頼</small><div role="img" aria-label="町の信頼 ${NW.tr} / 20"><i style="width:${NW.tr * 5}%"></i></div></div></div>
+    <div class="nw-tb" role="tablist" aria-label="ネタ">${D.q.map((x, i) => `<button type="button" role="tab" aria-selected="${i === NW.k}" data-k="${i}" class="${i === NW.k ? "on" : ""}">ネタ${i + 1}<small>${NW.ch[i] ? NW_V[NW.ch[i]] : "まだ"}</small></button>`).join("")}</div>
+    <div class="nw-bd"><div class="nw-cd"><div class="ph">${nwPic(q, un.includes(1))}<i class="cl" aria-hidden="true"></i></div><h3>${esc(q.h)}</h3><p>${esc(q.b)}</p><p class="s">${esc(q.s)}</p>${NW.ch[NW.k] ? `<div class="nw-hk ${NW.ch[NW.k]}" aria-hidden="true">${NW_V[NW.ch[NW.k]]}</div>` : ""}</div>
+    <div class="nw-nt"><h4>取材ノート</h4><div class="tl">${NEWS.tools.map(([n, s], i) => (un.includes(i) ? `<div class="fd${fc === i ? " new" : ""}"${fc === i ? ` role="status"` : ""}><b>${n}</b>${esc(q.f[i])}</div>` : `<button type="button" data-t="${i}"${NW.hr ? "" : " disabled"}><b>${n}</b><span>${s}</span><small>1時間</small></button>`)).join("")}</div>${NW.hr ? "" : `<p class="no">もう調べる時間がない。いま分かっていることで決めよう。</p>`}
+    <div class="vd" role="group" aria-label="この記事をどうする？"><p>この記事を、どうする？</p><div>${Object.entries(NW_V).map(([v, n]) => `<button type="button" class="${v}${NW.ch[NW.k] === v ? " on" : ""}" aria-pressed="${NW.ch[NW.k] === v}" data-v="${v}">${n}</button>`).join("")}</div></div></div></div>
+    ${all ? `<div class="nw-pr"><button type="button" class="bx-go" id="nwP">この一面で、印刷する</button></div>` : ""}</div>`);
+  $("nw").scrollTop = sc; $("nwX").onclick = nwMenu;
+  $("nwIn").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { NW.k = +b.dataset.k; $("nw").scrollTop = 0; nwDesk(); $("nwIn").querySelector(".nw-tb .on").focus({ preventScroll: true }); }));
+  $("nwIn").querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { const t = +b.dataset.t; NW.hr--; un.push(t); sfx(NW.hr ? "ok" : "stop"); nwDesk(t); if (t === 1) { const p = document.querySelector(".nw-cd .ph"), y = p.getBoundingClientRect(); if (y.top < 0) p.scrollIntoView({ block: "center" }); } const nx = $("nwIn").querySelector("[data-t]:not(:disabled)") || $("nwIn").querySelector("[data-v]"); nx.focus({ preventScroll: true }); }));
+  $("nwIn").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => {
+    NW.ch[NW.k] = b.dataset.v; sfx("crit"); const nx = NW.ch.findIndex((x) => !x); nwDesk();
+    if (nx < 0) { $("nwP").focus({ preventScroll: true }); return; }
+    const go = () => { if (!NW || !$("nwIn").querySelector(".nw-ds")) return; NW.k = nx; $("nw").scrollTop = 0; nwDesk(); $("nwIn").querySelector(".nw-tb .on").focus({ preventScroll: true }); };
+    if (btAnim()) NW.tm = setTimeout(go, 750); else go();
+  }));
+  if ($("nwP")) $("nwP").onclick = nwPress;
+}
+function nwPress() {
+  const { d, ch } = NW, old = NW.tr, g = ch.map((v, k) => nwPt(nwQ(d, k).t, v)); NW.g = g; NW.old = old; NW.tr = Math.max(0, Math.min(20, old + g.reduce((a, b) => a + b, 0))); NW.hit += g.filter((x) => x > 0).length;
+  const r = nwRec(); r.log[d] = [ch, old]; r.n = Math.max(r.n, d + 1); r.cur = d < 4 && NW.tr > 0 ? { d: d + 1, tr: NW.tr, hit: NW.hit } : null; store.set("dl3-news", r); addXP(15); checkAch();
+  const show = () => { if (!NW) return; sfx("end"); nwSet(`<div class="nw-fr"><small>刷り上がり</small><div class="sp">${nwPage(d, ch, old)}</div><button type="button" class="bx-go" id="nwK">町へとどける</button></div>`); $("nwK").onclick = nwMorn; $("nwK").focus({ preventScroll: true }); };
+  if (!btAnim()) return show();
+  nwSet(`<div class="nw-ps" role="status"><div class="mc" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="ro" style="--i:${i}"></i>`).join("")}<div class="st">${Array.from({ length: 8 }, () => `<span>見抜き新聞</span>`).join("")}</div></div><h2>印刷中……</h2><p>もう、止められない。</p></div>`); sfx("stop"); NW.tm = setTimeout(show, 2300);
+}
+function nwMorn() {
+  const { d, ch, g, old, tr } = NW, dl = tr - old, nx = () => (tr <= 0 ? nwEnd("shut") : d < 4 ? (NW.d++, nwDay()) : nwEnd(tr >= 17 ? "light" : tr >= 9 ? "keep" : "thin"));
+  nwSet(`<div class="nw-mo"><small>${d === 4 ? "嵐が去った朝" : "つぎの朝"}</small><h2>${dl > 1 ? "町に、いい風がふいた" : dl >= -1 ? "町は、ざわざわしている" : "編集室の電話が、鳴りやまない"}</h2><div class="mt"><span>町の信頼 <b>${old} → ${tr}</b></span><div><i style="width:${tr * 5}%;--o:${tr ? old / tr : 1}"></i></div><span>つぎの部数 <b>${nwSold(tr)}部</b></span></div>
+    <div class="ls">${ch.map((v, k) => { const q = nwQ(d, k), [who, tx] = q.r["ywn".indexOf(v)], ok = g[k] > 0; return `<section class="${ok ? "ok" : "ng"}" style="--w:${k * 0.25}s"><div class="fc" aria-hidden="true">${cxFace(who, ok ? "smile" : g[k] < -2 ? "sad" : "normal")}</div><div><h3>${esc(q.h)}<em>${NW_V[v]}　${ok ? "＋1" : `−${-g[k]}`}</em></h3><p class="qt">${esc(CX_CAST[who].n)}「${esc(tx)}」</p><p>${ok ? "" : `<b>正しくは「${NW_V[q.t]}」。</b>`}${esc(q.why)}</p></div></section>`; }).join("")}</div><button type="button" class="bx-go" id="nwK">${tr <= 0 ? "……" : d < 4 ? `${d + 2}日目へ` : "編集長の、その後"}</button></div>`);
+  sfx(dl > 0 ? "ok" : "stop"); $("nwK").onclick = nx; $("nwK").focus({ preventScroll: true });
+}
+function nwEnd(k) {
+  const e = NEWS.ends[k], r = nwRec(), nw = !r.e.includes(k), hit = NW.hit, tr = NW.tr; if (nw) { r.e.push(k); addXP(30); } r.best = Math.max(r.best, k === "shut" ? 0 : hit); r.cur = null; store.set("dl3-news", r); checkAch(); let n = 0; cxBgm(k === "light" ? "fest" : "night");
+  const go = () => {
+    const last = n >= e.tx.length; if (last && k === "light") confetti();
+    nwSet(`<div class="nw-ed ${k}"><div class="wn" aria-hidden="true"><i></i></div>${last ? `<small>結末 ${r.e.length} / 4</small><h2>${e.h}</h2><p>${k === "shut" ? "確かなことは伝える。うそは広めない。分からないことだけを「確認中」と書く。つぎは、きっとできる。" : `15のネタのうち、正しい判断は${hit}。最後の信頼は ${tr} / 20。`}</p>` : `<p class="tk" role="status">${esc(e.tx[n])}</p>`}<button type="button" class="bx-go" id="nwK">${last ? "編集室の入口へ" : "つぎへ"}</button></div>`);
+    n++; $("nwK").onclick = last ? nwMenu : go; $("nwK").focus({ preventScroll: true });
+  }; go();
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
