@@ -256,7 +256,8 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (!/^story[23]?$/.test(h)) closeCase(true); else { showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "mimawari") closeWatch(true); else { closeTown(true); closeBattle(true); showView("home"); openWatch(); return; }
   if (h !== "soudan") closeTown(true); else { closeBattle(true); showView("home"); openTown(); return; }
   if (h !== "battle") closeBattle(true); else { showView("challenge"); openBattle(); return; }
   if (h === "wrap") { showView("home"); openWrap(); return; }
@@ -452,6 +453,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["提", "夜の見回り", "提灯を持って歩き、化けギツネをさがす", "#mimawari", null, null, `葉っぱ${mwRec().n}/4`, null],
       ["町", "町の相談所", "町の人の相談にのって、灯りをともす", "#soudan", null, null, `${tnRec().n}/${tnDays()}日`, null],
       ["長", "長編ミステリー", "証拠を集めて推理する、3つの物語", "#story", null, null, `${STORIES.reduce((n, s) => n + cxRec(s).ends.length, 0)}/${STORIES.reduce((n, s) => n + Object.keys(s.ends).length, 0)}`, null],
       ["新", "毎回ちがう話", "場面と手口を組み合わせて、開くたびに新しい話", "#mix", null, null, "", null],
@@ -1035,6 +1037,9 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "mw1", ic: "提", n: "見回り隊", d: "夜の見回りで、最初の通りを終える", got: mwRec().n >= 1 },
+    { id: "mwstar", ic: "油", n: "くもりのない灯り", d: "夜の見回りの4つの通りを、油をへらさずに終える", got: mwStarSum(mwRec()) >= 12 },
+    { id: "mwend", ic: "狐", n: "宵丸の友だち", d: "お社で「番ギツネ」の結末を見る", got: mwRec().e.includes("guard") },
     { id: "tn1", ic: "灯", n: "最初の灯り", d: "町の相談所で、1日目の窓口を終える", got: tnRec().n >= 1 },
     { id: "tnall", ic: "町", n: "灯りのともる町", d: "町の相談所で、8日間の窓口を終える", got: tnRec().n >= tnDays() },
     { id: "tnstar", ic: "★", n: "名相談員", d: "町の相談所の星を、ぜんぶ集める", got: tnStarSum(tnRec()) >= TOWN.q.length * 3 },
@@ -4689,7 +4694,7 @@ function cxBgm(k) {
   const [ms, top, bass] = CX_SONG[k]; let i = 0;
   const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
   cxBeat = setInterval(() => {
-    if (!CX || !actx || document.hidden) return;
+    if (!(CX || MW) || !actx || document.hidden) return;
     try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
     i++;
   }, ms);
@@ -4965,6 +4970,7 @@ const tnTime = () => { const h = new Date().getHours(); return h >= 5 && h < 10 
 const VT_B = (() => {
   const W = (x, y, w = 16, h = 18) => `<rect class="vt-w" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`, R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
   return {
+    watch: `<path d="M0 142Q60 74 120 70t120 72z" fill="#33593A"/><circle cx="120" cy="58" r="44" fill="#F6E7B8"/>${R(66, 44, 14, 98, "#A5332A")}${R(160, 44, 14, 98, "#A5332A")}<path d="M34 24q86 18 172 0l6 16q-92 18-184 0z" fill="#C8443C"/>${R(52, 58, 136, 10, "#C8443C")}<path d="M100 142l8-52h24l8 52z" fill="#8B8794"/><path d="M104 118h32M106 104h28M102 131h36" stroke="#5E5A68" stroke-width="3"/>${[40, 200].map((x) => `<path d="M${x} 66v14" stroke="#22283A" stroke-width="3"/><rect x="${x - 10}" y="80" width="20" height="28" rx="9" fill="#FFB53C"/>`).join("")}<path d="M112 90q-2-16 0-22l6 6h6l6-6q2 10 0 22z" fill="#E08A3C"/>`,
     soudan: `${R(30, 62, 180, 78, "#F3E7CE")}<path d="M14 66L120 14l106 52z" fill="#B4483C"/><path d="M14 66h212v9H14z" fill="#8A342B"/>${R(98, 84, 44, 56, "#7A583C")}${W(46, 88, 36, 28)}${W(158, 88, 36, 28)}<rect x="74" y="38" width="92" height="26" rx="5" fill="#14202F"/><text x="120" y="57" text-anchor="middle" font-size="17" font-weight="700" fill="#F0CE7E">相談所</text><circle cx="134" cy="114" r="3" fill="#F0CE7E"/><path d="M34 140v-22h18v22zM188 140v-22h18v22z" fill="#5E7A5A"/><circle cx="43" cy="114" r="13" fill="#7F9A68"/><circle cx="197" cy="114" r="13" fill="#7F9A68"/>`,
     cinema: `${R(18, 34, 124, 106, "#5A3A5E")}${R(8, 58, 144, 22, "#F0CE7E")}<text x="80" y="75" text-anchor="middle" font-size="15" font-weight="700" fill="#2B1830">今夜の3本立て</text>${[14, 34, 54, 74, 94, 114, 134].map((x) => `<circle class="vt-w" cx="${x + 5}" cy="54" r="3"/>`).join("")}${R(30, 90, 26, 38, "#C8553D")}${R(104, 90, 26, 38, "#24405E")}${R(66, 94, 28, 46, "#2B1830")}<path d="M56 34l24-22 24 22z" fill="#7A4F80"/>`,
     dojo: `${R(24, 62, 112, 78, "#E9DCC0")}<path d="M4 66Q40 52 48 30h64q8 22 44 36z" fill="#33425A"/><path d="M42 30h76v7H42z" fill="#22304A"/>${R(62, 84, 36, 56, "#6E4A32")}<path d="M80 84v56" stroke="#4A3020" stroke-width="3"/>${W(34, 88, 18, 22)}${W(108, 88, 18, 22)}<rect x="60" y="66" width="40" height="15" fill="#8A342B"/><text x="80" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#FFF">撃退</text>`,
@@ -4982,7 +4988,7 @@ function townHTML() {
   return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
   <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
   <div class="vt-lamps" aria-hidden="true">${lamp}</div>
-  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口をひらく`}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口をひらく`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "化けギツネをさがす"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
   <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
 }
 /* 相談所 */
@@ -5050,6 +5056,189 @@ function tnFest() {
   TN = TN || { d: 0 }; const r = tnRec(), ks = Object.keys(TOWN.cast); confetti(); sfx("end");
   $("tnIn").innerHTML = `<div class="tn-ng fest"><div class="tn-ln" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="--x:${i * 8.6}%;--y:${Math.round(26 * Math.sin(i / 11 * Math.PI))}px;--w:-${i * 0.4}s"></i>`).join("")}</div><small>土曜日の夜・広場</small><h2>灯りのともる町</h2><p>24件の相談が終わった。広場に集まった人たちは、もう、きみがいなくても声をかけ合える。それでも、みんながきみに手をふっている。</p><div class="tn-cr">${ks.map((k, i) => `<div style="--w:${i * 0.15}s"><span aria-hidden="true">${cxFace(k, "smile")}</span><b>${esc(TOWN.cast[k].n)}</b><p>${esc(TOWN.thanks[k])}</p></div>`).join("")}</div><p class="sm">集めた ★ ${tnStarSum(r)} / ${TOWN.q.length * 3}</p><p>だまされない町は、うたがう町ではなく、「ちょっと聞いて」と言える町だった。</p><div class="bx-btns"><button type="button" class="bx-go" id="tnB">相談所の入口へ</button></div></div>`;
   $("tnB").onclick = tnMenu; $("tn").scrollTop = 0; $("tnB").focus({ preventScroll: true });
+}
+/* ===== 夜の見回り：提灯を持って夜の町を歩き、化けギツネをさがす ===== */
+const WATCH = (window.DL && window.DL.watch) || null;
+if (WATCH) Object.assign(CX_CAST, WATCH.cast);
+CX_SONG.chase = [170, [330, 392, 440, 0, 392, 330, 294, 330], [110, 131]];
+let MW = null;
+const mwRec = () => store.get("dl3-watch", null) || { n: 0, s: {}, e: [] };
+const mwStarSum = (r) => Object.values(r.s).reduce((a, b) => a + b, 0);
+const MW_FOX = `<svg viewBox="0 0 220 150" class="mw-fox" aria-hidden="true"><path class="tl" d="M66 92C30 96 4 70 14 28c12 26 30 26 48 34 12 6 18 20 4 30z" fill="#E08A3C"/><path class="tl" d="M14 28c4 14 10 20 20 24-8 6-16 4-20 0-2-8-2-16 0-24z" fill="#FFF6E6"/><g class="lg"><path d="M76 104l-12 36h11l14-32zM138 104l16 36h-11l-18-32z" fill="#B4652A"/></g><g class="lg b"><path d="M88 106l10 34H87l-14-32zM128 106l-8 34h11l12-34z" fill="#7A4420"/></g><path d="M60 88c4-22 40-28 74-22 20 4 24 26 12 42-22 8-60 10-78 2-8-6-10-12-8-22z" fill="#E08A3C"/><path d="M118 100c8 10 24 8 30-2l-2-16z" fill="#FFF6E6"/><path d="M136 34l6-28 20 18 22-14 2 28c8 10 22 22 24 30-14 10-34 18-52 12-18-6-28-28-22-46z" fill="#E08A3C"/><path d="M210 68c-14 10-34 18-52 12 8-10 22-14 34-14 8 0 14 0 18 2z" fill="#FFF6E6"/><path d="M164 50q8-8 15 0" stroke="#22283A" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="209" cy="67" r="5" fill="#22283A"/><path d="M146 20c-2-16 12-20 26-16-4 12-12 18-26 16z" fill="#6FA35A"/></svg>`;
+const MW_ME = `<svg viewBox="0 0 90 130" class="mw-me" aria-hidden="true"><g class="lg"><path d="M34 90h12l-2 34H32z" fill="#22304A"/></g><g class="lg b"><path d="M44 90h12l2 34H46z" fill="#33456A"/></g><path d="M24 58h42l5 38H19z" fill="#2F6F9A"/><path d="M41 58h8v38h-8z" fill="#F0CE7E"/><path d="M19 80h52v6H19z" fill="#C8553D"/><circle cx="46" cy="36" r="23" fill="#F6CFAC"/><path d="M22 36C20 8 40 6 50 8c16 2 22 12 19 24-14 0-24-4-30-10-2 8-8 12-17 14z" fill="#3B2A22"/><path d="M22 22h47v7H22z" fill="#FFF"/><circle cx="53" cy="38" r="3" fill="#22283A"/><circle cx="64" cy="38" r="3" fill="#22283A"/><path d="M53 48q6 5 10 0" stroke="#8C3F36" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 64l22 8-2 8-24-6z" fill="#2F6F9A"/><path d="M80 74v8" stroke="#D9C39A" stroke-width="3"/><rect x="70" y="82" width="20" height="28" rx="9" fill="#FFB53C"/><path d="M71 90h18M71 97h18M71 104h18" stroke="#D9822B" stroke-width="1.6"/></svg>`;
+function mwObj(s) {
+  const a = (s.a || []).map(esc), R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`, T = (x, y, t, z, c = "#14202F") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-weight="700" fill="${c}">${t}</text>`;
+  const qr = (x, y, u) => R(x, y, u * 7, u * 7, "#FFF") + [0, 1, 2, 4, 6, 7, 9, 12, 14, 15, 18, 20, 22, 24, 25, 27, 30, 31, 33, 36, 38, 40, 42, 43, 45, 48].map((i) => R(x + (i % 7) * u, y + Math.floor(i / 7) * u, u, u, "#14202F")).join("");
+  if (s.o === "man") return `<div class="mw-man">${cxFace(s.who, s.who === "toki" ? "sad" : s.who === "leo" ? "smile" : "normal")}${s.who === "mwA" ? "" : `<svg viewBox="0 0 40 60" class="ph" aria-hidden="true">${R(4, 2, 32, 56, "#14202F", 6)}${R(8, 8, 24, 40, "#9FD6F2", 2)}</svg>`}</div>`;
+  const body = {
+    poster: () => R(20, 40, 140, 160, "#6E5238") + R(12, 34, 156, 10, "#8A6A44") + R(36, 58, 108, 124, a[2]) + T(90, 92, a[0], a[0].length > 5 ? 17 : 20) + R(50, 104, 80, 3, "#14202F") + T(90, 128, a[1], a[1].length > 6 ? 13 : 16) + R(50, 142, 80, 5, "#8792A0") + R(50, 154, 58, 5, "#8792A0"),
+    vend: () => R(34, 20, 112, 180, "#C8443C", 8) + R(44, 32, 92, 74, "#E9F2F6", 4) + [0, 1, 2, 3, 4].map((i) => R(50 + i * 17, 42, 12, 24, ["#3E7A66", "#F0B43C", "#33507A", "#C8553D", "#7A4F80"][i], 3) + R(50 + i * 17, 74, 12, 24, ["#F0B43C", "#33507A", "#3E7A66", "#7A4F80", "#C8553D"][i], 3)).join("") + R(50, 116, 80, 26, "#FFFDF7") + T(90, 134, a[0], 14) + R(54, 160, 72, 24, "#5A1F1B", 4),
+    meter: () => R(82, 130, 16, 70, "#56637A") + R(34, 24, 112, 112, "#2B5E9A", 10) + T(90, 48, a[0], 17, "#FFF") + qr(62, 58, 8) + `<path d="M110 62l14-6 4 14z" fill="#F0CE7E"/>`,
+    wifi: () => R(84, 120, 12, 80, "#56637A") + R(22, 26, 136, 98, "#14694D", 14) + `<path d="M58 72q32-28 64 0M70 84q20-17 40 0" stroke="#FFF" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="90" cy="96" r="6" fill="#FFF"/>` + T(90, 48, a[0], 18, "#FFF"),
+    board: () => `<path d="M36 200l14-150h8l-12 150zM144 200L130 50h-8l12 150z" fill="#8A6A44"/>` + R(34, 44, 112, 118, "#8A6A44", 4) + R(42, 52, 96, 102, "#24483C") + T(90, 92, a[0], 17, "#FFF") + T(90, 126, a[1], 14, "#F0CE7E"),
+    stall: () => R(18, 60, 8, 140, "#6E5238") + R(154, 60, 8, 140, "#6E5238") + R(12, 134, 156, 66, "#8A6A44") + R(12, 126, 156, 12, "#B08A58") + `<path d="M4 66L24 22h132l20 44z" fill="${a[1]}"/><path d="M4 66h172v10q-11 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0-10.750 14-21.500 0z" fill="#FFF6E6"/>` + T(90, 52, a[0], a[0].length > 5 ? 20 : 24, "#FFF") + [40, 70, 100, 130].map((x, i) => `<circle cx="${x + 5}" cy="116" r="11" fill="${["#F0CE7E", "#E45F7A", "#9FD6F2", "#F0CE7E"][i]}"/>`).join("") + R(42, 152, 96, 30, "#FFFDF7", 3) + R(52, 162, 76, 4, "#8792A0") + R(52, 171, 50, 4, "#8792A0"),
+    box: () => R(40, 140, 100, 10, "#6E5238") + R(48, 150, 10, 50, "#6E5238") + R(122, 150, 10, 50, "#6E5238") + R(52, 72, 76, 68, "#FFFDF7", 4) + R(74, 80, 32, 6, "#14202F", 3) + T(90, 112, a[0], 19, "#B4483C") + `<path d="M90 134c-18-12-10-20 0-13 10-7 18 1 0 13z" fill="#E45F7A"/>`,
+    post: () => R(80, 140, 20, 60, "#8E2A22") + `<path d="M46 60q0-26 44-26t44 26v84H46z" fill="#D23B30"/>` + R(60, 66, 60, 8, "#5A1F1B", 3) + T(90, 104, a[0], 26, "#FFF") + R(62, 112, 56, 26, "#FFFDF7"),
+    door: () => R(8, 10, 164, 190, "#C9B48E") + R(48, 34, 84, 166, "#6E4A32", 3) + R(56, 44, 68, 60, "#8A6242") + R(56, 114, 68, 76, "#8A6242") + `<circle cx="122" cy="120" r="5" fill="#F0CE7E"/>` + (a[0] === "表札" ? R(138, 66, 26, 50, "#FFFDF7", 2) + T(151, 90, "山", 16) + T(151, 108, "本", 16) + R(141, 122, 20, 14, "#F0705A", 2) : R(60, 66, 60, 74, "#FFFDF7") + T(90, 88, a[0], 14) + R(68, 98, 44, 4, "#8792A0") + R(68, 108, 44, 4, "#8792A0") + R(68, 118, 28, 4, "#33507A")),
+    emeter: () => R(8, 10, 164, 190, "#9AA7A2") + R(50, 40, 80, 92, "#D9E0E3", 14) + `<circle cx="90" cy="76" r="26" fill="#FFF" stroke="#56637A" stroke-width="5"/><path d="M90 76l14-12" stroke="#C8553D" stroke-width="4"/>` + R(70, 108, 40, 14, "#14202F", 2) + R(34, 142, 112, 36, "#FFFDF7") + T(90, 165, a[0], 14)
+  }[s.o]();
+  return `<svg viewBox="0 0 180 200" class="mw-svg" aria-hidden="true">${body}</svg>`;
+}
+/* 通りの遠景：通りごとに形を変える */
+function mwSky(k, w, c, h, seed) {
+  let x = 0, i = seed, o = "", win = "";
+  while (x < w) {
+    const bw = 60 + (i * 37) % 70, bh = h * (0.45 + ((i * 53) % 50) / 100), y = 400 - bh;
+    o += k === "station" ? `<path d="M${x} 400V${y}h${bw}V400z"/>` : k === "shops" ? `<path d="M${x} 400V${y + 40}q${bw / 2}-44 ${bw} 0V400z"/>` : k === "homes" ? `<path d="M${x} 400V${y + 70}l${bw / 2}-46 ${bw / 2} 46V400z"/>` : `<path d="M${x} 400L${x + bw / 2} ${y - 20}L${x + bw} 400z"/>`;
+    if (k !== "night") for (let j = 0; j < 4; j++) if ((i + j) % 3) win += `<path d="M${x + 14 + (j % 2) * 24} ${y + 84 + (j >> 1) * 34}h12v14h-12z"/>`;
+    x += bw + 6; i++;
+  }
+  return `<svg width="${w}" height="400" viewBox="0 0 ${w} 400" aria-hidden="true"><g fill="${c}">${o}</g><g fill="#F6C860" opacity=".5">${win}</g></svg>`;
+}
+function openWatch() {
+  closeWatch(true); if (!WATCH) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx mw" id="mw" role="dialog" aria-modal="true" aria-label="夜の見回り"><div class="cx-in" id="mwIn"></div></div>`);
+  document.addEventListener("keydown", mwKey); document.addEventListener("keyup", mwKeyUp); document.body.classList.add("bx-lock"); mwMenu();
+}
+function mwStop() { if (MW) { cancelAnimationFrame(MW.raf); clearTimeout(MW.tm); if (MW.off) MW.off(); } MW = null; cxBgm(); }
+function closeWatch(silent) {
+  if (!$("mw")) return;
+  mwStop(); document.removeEventListener("keydown", mwKey); document.removeEventListener("keyup", mwKeyUp); $("mw").remove(); document.body.classList.remove("bx-lock");
+  if (!silent && location.hash === "#mimawari") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function mwKey(e) {
+  if (e.key === "Escape") { if (MW && MW.open) mwShut(); else if (MW) mwMenu(); else closeWatch(); return; }
+  if (!MW || !MW.walk || MW.open) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); MW.dir = e.key === "ArrowRight" ? 1 : -1; MW.to = null; mwRun(); }
+}
+function mwKeyUp(e) { if (MW && /^Arrow(Left|Right)$/.test(e.key)) MW.dir = 0; }
+function mwMenu() {
+  mwStop(); const r = mwRec(), N = WATCH.streets.length;
+  $("mwIn").innerHTML = `<div class="mw-menu"><button class="cx-x" type="button" id="mwX" aria-label="閉じる">×</button><header><div class="mw-moon" aria-hidden="true">${MW_FOX}</div><span>夜の見回り</span><h2>化けギツネと、4つの通り</h2><p>にせものにまぎれて、キツネの「宵丸」が町を化かしている。提灯を持って通りを歩き、灯りを当てて、あやしいものを見つけよう。</p></header>
+    <div class="mw-map">${WATCH.streets.map((s, i) => `<button type="button" data-s="${i}" style="--a:${s.c[1]};--b:${s.c[0]}"${i <= r.n ? "" : " disabled"}><i class="${i < r.n ? "on" : ""}" aria-hidden="true"></i><small>${i + 1}の通り</small><b>${s.n}</b>${r.s[i] ? tnStars(r.s[i]) : `<em>${i === r.n ? "見回りに行く" : "まだ暗い"}</em>`}</button>`).join("")}<button type="button" class="sh" id="mwS"${r.n >= N ? "" : " disabled"}><i class="${r.e.length ? "on" : ""}" aria-hidden="true"></i><small>葉っぱ ${Math.min(r.n, N)} / ${N}</small><b>丘の上のお社</b><em>${r.n >= N ? `結末 ${r.e.length} / 3` : "葉っぱを4枚集める"}</em></button></div>
+    <p class="nt">これは物語です。本当の町であやしい人を見ても、追いかけないで。はなれてから、110番か、おとなに知らせよう。</p></div>`;
+  $("mwX").onclick = () => closeWatch(); $("mwS").onclick = mwShrine;
+  $("mwIn").querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => mwStart(+b.dataset.s))); $("mw").scrollTop = 0; $("mwX").focus({ preventScroll: true });
+}
+const MW_GAP = 300;
+function mwStart(i) {
+  mwStop(); const st = WATCH.streets[i], W = 420 + st.spots.length * MW_GAP + 160;
+  MW = { i, st, W, x: 110, dir: 0, to: null, oil: 3, done: {}, walk: true, raf: 0, face: 1 };
+  $("mwIn").innerHTML = `<div class="mw-sg k-${st.k}" id="mwSg" style="--a:${st.c[0]};--b:${st.c[1]};--g:${st.c[2]}"><div class="mw-st" aria-hidden="true">${Array.from({ length: 26 }, (_, j) => `<u style="left:${(j * 41) % 99}%;top:${(j * 17) % 44}%"></u>`).join("")}<b></b></div>
+    <div class="mw-l far" id="mwF">${mwSky(st.k, 1700, st.c[1], 250, i + 2)}</div><div class="mw-l mid" id="mwM">${mwSky(st.k, 2300, st.c[2], 180, i + 7)}</div>
+    <div class="mw-w" id="mwW" style="width:${W}px"><div class="gr"></div>${st.spots.map((s, j) => `<div class="mw-lp" style="left:${420 + j * MW_GAP - 128}px" data-l="${j}" aria-hidden="true"><i></i></div><button type="button" class="mw-sp" data-j="${j}" style="left:${420 + j * MW_GAP}px" aria-label="${esc(s.t)}を調べる"><span>${esc(s.t)}</span>${mwObj(s)}</button>`).join("")}<div class="mw-pl" id="mwP"><i class="gl"></i>${MW_ME}</div></div>
+    <div class="cx-hud"><button class="cx-x" type="button" id="mwX" aria-label="地図にもどる">×</button><span><small>${i + 1}の通り</small><b>${st.n}</b></span><span class="mw-oil" id="mwO"></span><span class="mw-ct" id="mwC"></span></div>
+    <p class="mw-say" id="mwT" role="status">${esc(st.say)}</p><div class="mw-ctl"><button type="button" id="mwL" aria-label="左へ歩く">◀</button><button type="button" class="nx" id="mwN">つぎを調べる</button><button type="button" id="mwR" aria-label="右へ歩く">▶</button></div><div id="mwU"></div></div>`;
+  $("mwX").onclick = mwMenu; $("mw").scrollTop = 0;
+  [["mwL", -1], ["mwR", 1]].forEach(([id, d]) => { const b = $(id); b.onpointerdown = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} MW.dir = d; MW.to = null; mwRun(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { if (MW) MW.dir = 0; }; b.onclick = (e) => { if (e.detail === 0) mwTo(MW.x + d * 160); }; b.oncontextmenu = (e) => e.preventDefault(); });
+  const goSpot = (j) => mwTo(420 + j * MW_GAP - 74, () => mwLook(j));
+  $("mwSg").querySelectorAll(".mw-sp").forEach((b) => { b.onclick = () => goSpot(+b.dataset.j); b.onfocus = () => { $("mwSg").scrollLeft = 0; $("mw").scrollLeft = 0; if (b.matches(":focus-visible")) mwTo(420 + b.dataset.j * MW_GAP - 74); }; });
+  $("mwN").onclick = () => { const j = st.spots.findIndex((_, k) => MW.done[k] === undefined); if (j < 0) mwChaseIn(); else goSpot(j); };
+  const rs = () => mwDraw(); window.addEventListener("resize", rs); MW.off = () => window.removeEventListener("resize", rs);
+  mwHud(); mwDraw(); cxBgm("night"); $("mwN").focus({ preventScroll: true });
+}
+function mwHud() {
+  const n = Object.keys(MW.done).length, t = MW.st.spots.length;
+  $("mwO").innerHTML = `<small>提灯の油</small><b role="img" aria-label="のこり${MW.oil}">${[0, 1, 2].map((i) => `<i class="${i < MW.oil ? "on" : ""}"></i>`).join("")}</b>`; $("mwC").innerHTML = `<small>調べた</small><b>${n} / ${t}</b>`;
+  $("mwSg").style.setProperty("--lt", n / t); $("mwN").textContent = n < t ? "つぎを調べる" : "キツネを追いかける";
+}
+function mwDraw() {
+  const vw = $("mwSg").clientWidth, cam = Math.max(0, Math.min(MW.W - vw, MW.x - vw * 0.42));
+  $("mwW").style.transform = `translate3d(${-cam}px,0,0)`; $("mwF").style.transform = `translate3d(${-cam * 0.18}px,0,0)`; $("mwM").style.transform = `translate3d(${-cam * 0.45}px,0,0)`;
+  $("mwP").style.transform = `translate3d(${MW.x}px,0,0)`; $("mwP").classList.toggle("bk", MW.face < 0);
+  $("mwSg").querySelectorAll(".mw-sp").forEach((b, j) => b.classList.toggle("near", Math.abs(420 + j * MW_GAP - 40 - MW.x) < 150));
+}
+function mwTo(x, cb) {
+  if (!MW || MW.open) return; MW.dir = 0; MW.to = Math.max(60, Math.min(MW.W - 80, x)); MW.cb = cb || null;
+  if (!btAnim()) { MW.face = MW.to < MW.x ? -1 : 1; MW.x = MW.to; MW.to = null; mwDraw(); if (cb) cb(); return; }
+  mwRun();
+}
+function mwRun() {
+  if (MW.raf) return; let last = 0; $("mwP").classList.add("go");
+  const f = (t) => {
+    if (!MW || !MW.walk) return; const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    const far = MW.to !== null ? MW.to - MW.x : 0, d = MW.dir || Math.sign(far), v = MW.to !== null ? Math.max(300, Math.min(900, Math.abs(far) * 2)) : 300;
+    if (d) { MW.face = d; MW.x = Math.max(60, Math.min(MW.W - 80, MW.x + d * v * dt)); }
+    const arr = MW.to !== null && (Math.sign(MW.to - MW.x) !== d || !d || Math.abs(MW.to - MW.x) < 2); if (arr) MW.x = MW.to; mwDraw();
+    if (arr || (!MW.dir && MW.to === null)) { MW.raf = 0; MW.to = null; $("mwP").classList.remove("go"); if (arr && MW.cb) { const c = MW.cb; MW.cb = null; c(); } return; }
+    MW.raf = requestAnimationFrame(f);
+  };
+  MW.raf = requestAnimationFrame(f);
+}
+/* 灯りを当てて調べる：暗い紙の上を、指やマウスの灯りがついてくる */
+function mwLook(j) {
+  const s = MW.st.spots[j], dn = MW.done[j] !== undefined; MW.open = true; MW.j = j; MW.dir = 0; sfx("ok");
+  $("mwU").innerHTML = `<div class="mw-cu" role="group" aria-label="${esc(s.t)}"><div class="in"><button class="cx-x" type="button" id="mwQ" aria-label="通りにもどる">×</button><div class="ob" id="mwB">${mwObj(s)}</div><h3>${esc(s.t)}</h3><p>${esc(s.see)}</p><div class="mw-pp${btAnim() && !dn ? "" : " all"}" id="mwH"><small>暗くてよく見えない。なぞって、灯りを当てよう</small>${s.hid.map((h) => `<b>${esc(h)}</b>`).join("")}</div><div id="mwV"></div></div></div>`;
+  $("mwQ").onclick = mwShut;
+  if (dn) { mwWhy(s, true); return; }
+  const pp = $("mwH"), mv = (e) => { const r = pp.getBoundingClientRect(); pp.style.setProperty("--x", e.clientX - r.left + "px"); pp.style.setProperty("--y", e.clientY - r.top + "px"); pp.classList.add("on"); }; pp.onpointermove = mv; pp.onpointerdown = mv;
+  $("mwV").innerHTML = `${btAnim() ? `<button type="button" class="mw-al" id="mwA">ぜんぶ照らす</button>` : ""}<div class="two"><button type="button" class="ng" data-v="1">化かされてる！</button><button type="button" class="ok" data-v="0">ふつうのもの</button></div>`;
+  if ($("mwA")) $("mwA").onclick = () => { pp.classList.add("all"); $("mwA").remove(); $("mwV").querySelector("[data-v]").focus({ preventScroll: true }); };
+  $("mwV").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => mwJudge(+b.dataset.v))); ($("mwA") || $("mwV").querySelector("[data-v]")).focus({ preventScroll: true });
+}
+function mwJudge(v) {
+  const s = MW.st.spots[MW.j], ok = v === s.f; MW.done[MW.j] = ok ? 1 : 0; $("mwH").classList.add("all"); if (!ok) MW.oil--;
+  sfx(ok ? (s.f ? "crit" : "ok") : "stop"); const b = $("mwB");
+  if (s.f) b.insertAdjacentHTML("beforeend", `<div class="mw-pf" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="--r:${i * 51}deg"></i>`).join("")}</div><div class="mw-tl" aria-hidden="true">${MW_FOX}</div>`);
+  b.classList.add(s.f ? "fake" : "true"); document.querySelector(`#mwW [data-l="${MW.j}"]`).classList.add("on"); document.querySelector(`#mwW [data-j="${MW.j}"]`).classList.add("lit"); if (!ok) $("mwSg").classList.add("fl"); setTimeout(() => { if ($("mwSg")) $("mwSg").classList.remove("fl"); }, 900);
+  mwHud(); mwWhy(s, false, ok);
+}
+function mwWhy(s, again, ok) {
+  $("mwV").innerHTML = `${again ? "" : `<div class="mw-rs ${ok ? "ok" : "ng"}" role="status">${ok ? (s.f ? "正体を見やぶった！" : "そのとおり、本物だ") : s.f ? "化かされた……。油がへった" : "これは本物だった。油がへった"}</div>`}<p class="wy">${esc(s.why)}</p>${s.real ? `<p class="wy rl"><b>本当の町では</b>${esc(s.real)}</p>` : ""}<button type="button" class="bx-go" id="mwK">${MW.oil > 0 ? "見回りをつづける" : "……提灯が消えた"}</button>`;
+  $("mwK").onclick = mwShut; $("mwK").focus({ preventScroll: true });
+}
+function mwShut() {
+  if (!MW || !MW.open) return; MW.open = false; $("mwU").innerHTML = ""; if (MW.oil <= 0) return mwDark();
+  const left = MW.st.spots.length - Object.keys(MW.done).length; $("mwT").textContent = left ? `街灯がともった。のこりは ${left}か所。` : "通りが明るくなった。……あそこに、しっぽが見える！"; $("mwN").focus({ preventScroll: true });
+}
+function mwPage(cls, html) { mwStop(); $("mwIn").innerHTML = `<div class="mw-pg ${cls}">${html}</div>`; $("mw").scrollTop = 0; }
+function mwDark() {
+  const { i } = MW; mwPage("dk", `<div class="ey" aria-hidden="true"><i></i><i></i></div><small>見回り、失敗</small><h2>通りは、まっくらになった</h2><p>「こんこん。きみの町は、もうぼくのもの」。暗やみの中で、キツネがわらっている。</p><p>まよったときは、灯りをぜんぶ当ててから決めよう。何を求めているか、だれが出したかを見るのがコツ。</p><div class="bx-btns"><button type="button" class="bx-go" id="mwK">油を足して、もう一度</button><button type="button" class="bx-go sub" id="mwG">地図へ</button></div>`);
+  sfx("stop"); $("mwK").onclick = () => mwStart(i); $("mwG").onclick = mwMenu; $("mwK").focus({ preventScroll: true });
+}
+/* 追いかけっこ：声が本物かどうかを、走りながら聞き分ける */
+function mwChaseIn() { const { i, st, oil } = MW; mwChase(i, st, oil); }
+function mwChase(i, st, oil) {
+  mwStop(); MW = { i, st, oil, q: 0, hit: 0 };
+  $("mwIn").innerHTML = `<div class="mw-sg run k-${st.k}" id="mwSg" style="--a:${st.c[0]};--b:${st.c[1]};--g:${st.c[2]};--lt:1"><div class="mw-st" aria-hidden="true"><b></b></div>${[["far", 1700, st.c[1], 250, 2], ["mid", 2300, st.c[2], 180, 7]].map(([k, w, c, h, s]) => `<div class="mw-l ${k} lp" style="--w:-${w}px">${mwSky(st.k, w, c, h, i + s)}${mwSky(st.k, w, c, h, i + s)}</div>`).join("")}<div class="gr"></div><div class="mw-sl" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="top:${12 + k * 13}%;--w:-${k * 0.17}s"></i>`).join("")}</div>
+    <div class="mw-pl go" id="mwP"><i class="gl"></i>${MW_ME}</div><div class="mw-fx" id="mwX2">${MW_FOX}</div>
+    <div class="cx-hud"><button class="cx-x" type="button" id="mwX" aria-label="地図にもどる">×</button><span><small>追いかけっこ</small><b>${st.n}</b></span><span class="mw-ct"><small>見やぶった</small><b id="mwC">0 / 5</b></span></div>
+    <div class="mw-bl"><div class="sp" id="mwT" role="status"></div><div class="tb" id="mwB"><i></i></div><div id="mwV"></div></div></div>`;
+  $("mwX").onclick = mwMenu; $("mw").scrollTop = 0; cxBgm("chase"); mwGap();
+  $("mwT").innerHTML = `<p>宵丸が、声を変えてまどわせてくる。にせものの声なら「だまされない！」、本物の声なら「ありがとう！」。5つのうち4つで、追いつける。</p>`; $("mwV").innerHTML = `<button type="button" class="bx-go" id="mwK">走りだす！</button>`; $("mwK").onclick = mwShout; $("mwK").focus({ preventScroll: true });
+}
+const mwGap = () => $("mwSg").style.setProperty("--gp", Math.max(0, 4 - MW.hit) / 4);
+function mwShout() {
+  const c = MW.st.chase[MW.q]; $("mwT").innerHTML = `<p class="big">「${esc(c[0])}」</p>`;
+  $("mwV").innerHTML = `<div class="two"><button type="button" class="ng" data-v="1">だまされない！</button><button type="button" class="ok" data-v="0">ありがとう！</button></div>`;
+  $("mwV").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => mwHear(+b.dataset.v)));
+  const b = $("mwB"); b.className = "tb"; void b.offsetWidth; if (!btSlow() && !reduced) { b.className = "tb on"; MW.tm = setTimeout(() => mwHear(-1), 9000); }
+}
+function mwHear(v) {
+  clearTimeout(MW.tm); const c = MW.st.chase[MW.q], ok = v === c[1]; $("mwB").className = "tb"; if (ok) MW.hit++; sfx(ok ? "crit" : "stop"); mwGap(); $("mwC").textContent = `${MW.hit} / 5`; $("mwP").classList.toggle("tr", !ok);
+  $("mwT").innerHTML = `<p class="${ok ? "gd" : "bd"}"><b>${ok ? "見やぶった！ 距離がちぢまる" : v < 0 ? "まよっているうちに、はなされた" : "おっと、つまずいた"}</b>${c[1] ? "にせものの声。" : "本物の声。"}${esc(c[2])}</p>`;
+  $("mwV").innerHTML = `<button type="button" class="bx-go" id="mwK">${MW.q < 4 ? "走りつづける" : MW.hit >= 4 ? "手をのばす！" : "ああっ……"}</button>`; $("mwK").focus({ preventScroll: true });
+  $("mwK").onclick = () => { $("mwP").classList.remove("tr"); if (++MW.q < 5) mwShout(); else mwEnd(); };
+}
+function mwEnd() {
+  const { i, st, oil, hit } = MW;
+  if (hit < 4) { mwPage("dk", `<div class="fxr" aria-hidden="true">${MW_FOX}</div><small>追いかけっこ</small><h2>にげられた！</h2><p>見やぶった声は ${hit} / 5。宵丸は、屋根の上でしっぽをふっている。街灯はともったまま。もう一度、追いかけられる。</p><div class="bx-btns"><button type="button" class="bx-go" id="mwK">もう一度、追いかける</button><button type="button" class="bx-go sub" id="mwG">地図へ</button></div>`); sfx("stop"); $("mwK").onclick = () => mwChase(i, st, oil); $("mwG").onclick = mwMenu; $("mwK").focus({ preventScroll: true }); return; }
+  const r = mwRec(), nw = i === r.n, N = WATCH.streets.length; if (nw) r.n++; r.s[i] = Math.max(r.s[i] || 0, oil); store.set("dl3-watch", r); addXP(nw ? 40 : 12); checkAch(); sfx("end"); confetti();
+  mwPage("wn", `<div class="lf" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 96C10 70 8 30 50 4c42 26 40 66 0 92z" fill="#7DB565"/><path d="M50 92V22M50 46L32 34M50 46l18-12M50 66L28 54M50 66l22-12" stroke="#33593A" stroke-width="3.500" fill="none"/></svg></div><small>${st.n}、見回りおわり</small><h2>つかまえた！</h2><p>けむりがぽんと上がり、手の中に残ったのは、1枚の葉っぱ。葉っぱ ${r.n} / ${N}</p>${tnStars(oil)}<p class="nt">のこった油の数だけ、星がもらえる。</p><div class="bx-btns"><button type="button" class="bx-go" id="mwK">${i + 1 < N ? `つぎの通り「${WATCH.streets[i + 1].n}」へ` : "丘の上のお社へ"}</button><button type="button" class="bx-go sub" id="mwG">地図へ</button></div>`);
+  $("mwK").onclick = () => (i + 1 < N ? mwStart(i + 1) : mwShrine()); $("mwG").onclick = mwMenu; $("mwK").focus({ preventScroll: true });
+}
+function mwShrine() {
+  mwStop(); MW = { sh: true }; const S = WATCH.shrine; let k = 0;
+  const pg = (tx, act, hd = "") => { $("mwIn").innerHTML = `<div class="mw-pg mw-sr"><button class="cx-x" type="button" id="mwX" aria-label="地図にもどる">×</button><div class="mw-tr" aria-hidden="true"><svg viewBox="0 0 400 220"><circle cx="200" cy="96" r="78" fill="#F6E7B8"/><path d="M0 220q200-90 400 0z" fill="#141B33"/><path d="M96 60q104 22 208 0l6 16q-110 22-220 0z" fill="#C8443C"/><path d="M116 98h168v11H116z" fill="#C8443C"/><path d="M128 76h15v128h-15zM257 76h15v128h-15z" fill="#A5332A"/></svg><div>${MW_FOX}</div></div>${hd}<p class="tk" role="status">${esc(tx)}</p>${act}</div>`; $("mwX").onclick = mwMenu; $("mw").scrollTop = 0; };
+  const say = (a, end, hd) => { let n = 0; const go = () => { if (n >= a.length) return end(); const t = a[n++]; pg(t, `<button type="button" class="bx-go" id="mwK">${"つぎへ"}</button>`, hd); $("mwK").onclick = go; $("mwK").focus({ preventScroll: true }); }; go(); };
+  cxBgm("night");
+  say(S.talk, () => {
+    pg(S.ask, `<div class="cx-cs">${shuffle([0, 1, 2]).map((i) => `<button type="button" data-e="${i}">${esc(S.ends[i].b)}</button>`).join("")}</div>`);
+    $("mwIn").querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => {
+      const e = S.ends[+b.dataset.e]; cxBgm(e.k === "guard" ? "fest" : "night");
+      say(e.tx, () => { const r = mwRec(); if (!r.e.includes(e.k)) { r.e.push(e.k); addXP(30); } store.set("dl3-watch", r); checkAch(); sfx("end"); if (e.k === "guard") confetti(); pg(e.k === "guard" ? "きみの見回りは、町の声になった。" : "べつの言葉をかけたら、どうなっていただろう。", `<p class="nt">結末 ${r.e.length} / 3</p><button type="button" class="bx-go" id="mwK">地図へもどる</button>`, `<small>結末</small><h2>${e.h}</h2>`); $("mwK").onclick = mwMenu; $("mwK").focus({ preventScroll: true }); });
+    })); $("mwIn").querySelector("[data-e]").focus({ preventScroll: true });
+  });
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
