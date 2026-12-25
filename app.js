@@ -256,7 +256,8 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "tokei") closeTower(true); else { closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openTower(); return; }
   if (h !== "shinbun") closeNews(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openNews(); return; }
   if (h !== "mimawari") closeWatch(true); else { closeTown(true); closeBattle(true); showView("home"); openWatch(); return; }
   if (h !== "soudan") closeTown(true); else { closeBattle(true); showView("home"); openTown(); return; }
@@ -454,6 +455,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["塔", "時計塔からの脱出", "合言葉、番号、アプリの許可。からくりの謎を解く", "#tokei", null, null, ktRec().n ? "脱出ずみ" : "", null],
       ["新", "見抜き新聞", "うわさを調べて、町の新聞の一面を作る", "#shinbun", null, null, `結末${nwRec().e.length}/4`, null],
       ["提", "夜の見回り", "提灯を持って歩き、化けギツネをさがす", "#mimawari", null, null, `葉っぱ${mwRec().n}/4`, null],
       ["町", "町の相談所", "町の人の相談にのって、灯りをともす", "#soudan", null, null, `${tnRec().n}/${tnDays()}日`, null],
@@ -1039,6 +1041,9 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "kt1", ic: "塔", n: "塔をおりた人", d: "時計塔から脱出する", got: ktRec().n >= 1 },
+    { id: "ktm", ic: "針", n: "時計塔の主", d: "針を一度もすすめずに、時計塔から脱出する", got: ktRec().best === 0 },
+    { id: "ktl", ic: "朝", n: "町じゅうの灯り", d: "相談所、見回り、新聞、映画館、道場の全部に灯りをつけて、時計塔から脱出する", got: ktRec().n >= 1 && ktLights().every((x) => x[2]) },
     { id: "nw1", ic: "刷", n: "はじめての一面", d: "見抜き新聞の第1号を刷る", got: nwRec().n >= 1 },
     { id: "nwl", ic: "紙", n: "町の灯台", d: "見抜き新聞で「町の灯台」の結末を見る", got: nwRec().e.includes("light") },
     { id: "nwp", ic: "確", n: "うらを取る人", d: "見抜き新聞で、15のネタをぜんぶ正しく判断する", got: nwRec().best >= 15 },
@@ -4699,7 +4704,7 @@ function cxBgm(k) {
   const [ms, top, bass] = CX_SONG[k]; let i = 0;
   const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
   cxBeat = setInterval(() => {
-    if (!(CX || MW || NW) || !actx || document.hidden) return;
+    if (!(CX || MW || NW || KT) || !actx || document.hidden) return;
     try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
     i++;
   }, ms);
@@ -4994,7 +4999,7 @@ function townHTML() {
   return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
   <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
   <div class="vt-lamps" aria-hidden="true">${lamp}</div>
-  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}</div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}<a class="vt-tw" href="#tokei">${ktClock(new Date().getMinutes(), new Date().getHours() % 12)}<span><b>時計塔からの脱出</b><small>${ktRec().n ? `脱出 ${ktRec().n}回・のこり${60 - ktRec().best}分` : "合言葉や番号の、からくりの謎を解く"}</small></span><svg class="gs" viewBox="0 0 150 128" aria-hidden="true">${ktGear(50, 80, 44, 12, "#C99A3E", "a")}${ktGear(114, 46, 34, 10, "#8A6A2C", "b")}</svg></a></div>
   <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
 }
 /* 相談所 */
@@ -5349,6 +5354,150 @@ function nwEnd(k) {
     n++; $("nwK").onclick = last ? nwMenu : go; $("nwK").focus({ preventScroll: true });
   }; go();
 }
+/* ===== 時計塔からの脱出：からくりの謎を解いて、頂上をめざす ===== */
+const TOWER = (window.DL && window.DL.tower) || null;
+let KT = null;
+const ktRec = () => store.get("dl3-tower", null) || { n: 0, best: null, cur: null };
+const ktGear = (x, y, r, n, c, cls = "") => { const p = []; for (let i = 0; i < n * 4; i++) { const a = (i / (n * 4)) * Math.PI * 2, q = i % 4 < 2 ? r : r * 0.8; p.push(`${(x + Math.cos(a) * q).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}`); } return `<g class="kt-g ${cls}" style="transform-origin:${x}px ${y}px"><path d="M${p.join("L")}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="#0E2A2E"/><path d="M${x - r * 0.6} ${y}h${r * 1.2}M${x} ${y - r * 0.6}v${r * 1.2}" stroke="${c}" stroke-width="${r * 0.16}"/><circle cx="${x}" cy="${y}" r="${r * 0.16}" fill="${c}"/></g>`; };
+const ktClock = (m, h = 11) => `<svg viewBox="0 0 100 100" class="kt-ck" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#F4E9CC" stroke="#C99A3E" stroke-width="6"/>${Array.from({ length: 12 }, (_, i) => `<path d="M50 9v${i % 3 ? 5 : 10}" transform="rotate(${i * 30} 50 50)" stroke="#22343A" stroke-width="${i % 3 ? 2 : 4}"/>`).join("")}<path class="hh" d="M50 54V27" stroke="#22343A" stroke-width="6" stroke-linecap="round" style="transform:rotate(${h * 30 + m / 2}deg)"/><path class="mh" d="M50 56V15" stroke="#B4483C" stroke-width="4" stroke-linecap="round" style="transform:rotate(${m * 6}deg)"/><circle cx="50" cy="50" r="5" fill="#C99A3E"/></svg>`;
+/* 各階の絵 */
+function ktRoom(f) {
+  const R = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`, T = (x, y, t, z, c) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-weight="700" fill="${c}">${t}</text>`;
+  const wall = R(0, 0, 600, 300, "#1C4A4C") + Array.from({ length: 40 }, (_, i) => R((i % 8) * 78 + (Math.floor(i / 8) % 2) * 38 - 30, Math.floor(i / 8) * 48 + 4, 70, 40, i % 3 ? "#205356" : "#24595B", 4)).join("") + R(0, 244, 600, 56, "#6B4A2C") + R(0, 240, 600, 8, "#C99A3E");
+  const desk = (x) => R(x, 196, 110, 10, "#8A6238") + R(x + 8, 206, 9, 50, "#6B4A2C") + R(x + 93, 206, 9, 50, "#6B4A2C");
+  return wall + [
+    () => [190, 268, 346].map((x, i) => `<path class="kt-dr d${i}" d="M${x} 246V120q32-46 64 0v126z" fill="${["#8A5A34", "#7A4F30", "#8A5A34"][i]}" stroke="#C99A3E" stroke-width="5"/>` + `<circle cx="${x + 52}" cy="188" r="5" fill="#F0CE7E"/>` + T(x + 32, 160, ["一", "二", "三"][i], 24, "#F4E9CC")).join("") + `<path d="M58 246l6-100q30-18 60 0l8 100z" fill="#8FA09C"/><path d="M76 164h38M76 180h38M76 196h26" stroke="#4A5C5A" stroke-width="5"/>` + desk(456) + `<path d="M480 194l8-34h50l8 34z" fill="#F4E9CC"/><path d="M494 172h36M492 182h36" stroke="#8A5A34" stroke-width="3"/>` + `<path d="M288 44v-10a12 12 0 0 1 24 0v10" stroke="#F0CE7E" stroke-width="6" fill="none"/>` + R(280, 42, 40, 32, "#F0CE7E", 5) + `<circle cx="300" cy="56" r="4" fill="#6B4A2C"/>`,
+    () => `<g class="kt-gm"><path d="M226 246q-14-90 24-110h100q38 20 24 110z" fill="#8B9B98"/><path d="M250 70h100l10 70H240z" fill="#A3B2AE"/>` + R(262, 92, 26, 14, "#0E2A2E", 3) + R(312, 92, 26, 14, "#0E2A2E", 3) + `<circle class="ey" cx="276" cy="99" r="5" fill="#FFB53C"/><circle class="ey" cx="326" cy="99" r="5" fill="#FFB53C"/><path d="M276 122h48" stroke="#4A5C5A" stroke-width="6"/><path d="M226 160q-30 20-26 80h34M374 160q30 20 26 80h-34" fill="#7C8D8A"/><path d="M280 160l20 24-10 20 22 26" stroke="#5E706D" stroke-width="4" fill="none"/></g>` + desk(44) + `<path d="M70 194l6-26h44l6 26z" fill="#F4E9CC"/><path d="M82 178h30M80 186h30" stroke="#8A5A34" stroke-width="3"/>` + desk(452) + `<path d="M470 194q18-14 36-4 18-10 36 4v-34q-18-12-36-2-18-10-36 2z" fill="#B4483C"/><path d="M506 158v32" stroke="#F4E9CC" stroke-width="3"/>` + `<path d="M96 44h92M96 58h70M96 72h84" stroke="#7FB5AC" stroke-width="6"/>`,
+    () => `<path d="M300 0v22" stroke="#C99A3E" stroke-width="5"/><path d="M240 24h120l14 50H226z" fill="#C99A3E"/><ellipse class="kt-lm" cx="300" cy="78" rx="70" ry="12" fill="#FFE29A"/><path d="M230 78L170 246h260L370 78z" fill="#FFE29A" opacity=".16"/>` + `<path d="M252 246V130q48-50 96 0v116z" fill="#7A4F30" stroke="#C99A3E" stroke-width="6"/>` + R(276, 168, 48, 26, "#0E2A2E", 4) + `<path d="M492 100v146M450 178h84" stroke="#C99A3E" stroke-width="7"/><g class="kt-bd"><path d="M478 172q-18-60 18-70 34 2 28 40l-10 32z" fill="#3E9A66"/><path d="M482 172l-12 44 24-38z" fill="#2B5E9A"/><circle cx="502" cy="116" r="6" fill="#FFF"/><circle cx="503" cy="116" r="3" fill="#111"/><path d="M516 110q22 2 14 20l-16-6z" fill="#F0CE7E"/><path d="M490 102q-4-18 8-22 0 10 8 20z" fill="#C8443C"/></g>` + R(56, 128, 96, 84, "#F4E9CC", 3) + T(104, 158, "番号は", 18, "#A5332A") + T(104, 186, "聞きません", 16, "#A5332A"),
+    () => ktGear(140, 180, 66, 12, "#C99A3E", "a") + ktGear(246, 130, 52, 10, "#A97B2C", "b") + ktGear(350, 176, 64, 12, "#C99A3E", "a") + ktGear(458, 128, 56, 10, "#A97B2C", "b") + R(52, 36, 84, 50, "#8A6238", 4) + `<path d="M66 54h56M66 68h40" stroke="#F4E9CC" stroke-width="5"/>` + `<circle cx="506" cy="60" r="18" fill="#C5CED6"/><path d="M494 60h24M506 48v24" stroke="#56637A" stroke-width="5"/>`,
+    () => desk(246) + R(266, 158, 70, 38, "#F4E9CC", 3) + `<path d="M272 190l16-18 12 10 12-14 18 22z" fill="#7F9A68"/><circle cx="320" cy="168" r="5" fill="#F0A84E"/>` + `<g class="kt-fr"><path d="M20 246q-14-60 24-90 0 24 14 30 4-40 32-64-4 40 20 58 10-10 8-24 30 46 8 90z" fill="#E0703A"/><path d="M46 246q-6-34 20-54 12 20 24 8 14 26 4 46z" fill="#FFD675"/></g>` + `<g class="kt-ic"><path d="M580 246l-14-86-20 40-16-70-24 60-14-30-10 86z" fill="#9FD6F2"/><path d="M566 160l-6 86M530 130l2 116M492 160l4 86" stroke="#E9F7FF" stroke-width="4"/></g>` + R(256, 34, 88, 46, "#8A6238", 4) + `<path d="M270 50h60M270 64h42" stroke="#F4E9CC" stroke-width="5"/>`
+  ][f]();
+}
+function openTower() {
+  closeTower(true); if (!TOWER) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx kt" id="kt" role="dialog" aria-modal="true" aria-label="時計塔からの脱出"><div class="cx-in" id="ktIn"></div></div>`);
+  document.addEventListener("keydown", ktKey); document.body.classList.add("bx-lock"); ktMenu();
+}
+function ktStop() { if (KT) { clearTimeout(KT.tm); clearInterval(KT.iv); } }
+function closeTower(silent) {
+  if (!$("kt")) return; ktStop(); KT = null; cxBgm(); document.removeEventListener("keydown", ktKey); $("kt").remove(); document.body.classList.remove("bx-lock");
+  if (!silent && location.hash === "#tokei") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function ktKey(e) { if (e.key === "Escape") { if (KT) ktMenu(); else closeTower(); } else if (KT && KT.key && /^[0-9]$/.test(e.key)) KT.key(e.key); }
+function ktSet(h) { ktStop(); if (KT) KT.key = null; $("ktIn").innerHTML = h; $("kt").scrollTop = 0; if ($("ktX")) $("ktX").onclick = () => (KT ? ktMenu() : closeTower()); }
+const ktTower = (f) => `<svg viewBox="0 0 200 420" class="kt-tw" aria-hidden="true"><path d="M34 420V130h132v290z" fill="#205356"/><path d="M24 130L100 14l76 116z" fill="#B4483C"/><path d="M100 14V0" stroke="#C99A3E" stroke-width="4"/><circle cx="100" cy="98" r="22" fill="#F4E9CC" stroke="#C99A3E" stroke-width="4"/><path d="M100 98V84M100 98l-7-9" stroke="#22343A" stroke-width="3"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M34 ${372 - i * 54}h132" stroke="#C99A3E" stroke-width="4"/><path d="M84 ${368 - i * 54}v-22q16-18 32 0v22z" fill="${i < f ? "#FFD675" : i === f ? "#FFF3C2" : "#0E2A2E"}"/>`).join("")}${f <= 5 ? `<circle class="me" cx="${f === 5 ? 100 : 60}" cy="${f === 5 ? 62 : 358 - f * 54}" r="9" fill="#F0CE7E" stroke="#FFF" stroke-width="3"/>` : ""}</svg>`;
+function ktMenu() {
+  ktStop(); KT = null; cxBgm(); const r = ktRec(), c = r.cur;
+  ktSet(`<div class="kt-menu"><button class="cx-x" type="button" id="ktX" aria-label="閉じる">×</button><div class="tw">${ktTower(c ? c.f : 9)}<svg class="gs" viewBox="0 0 300 300" aria-hidden="true">${ktGear(90, 200, 80, 14, "#24595B", "a")}${ktGear(214, 120, 62, 12, "#205356", "b")}</svg></div><div class="tx"><small>真夜中まで、あと1時間</small><h2>時計塔からの脱出</h2><p>住所を読む扉、合言葉を当てる番人、番号をほしがるオウム。5つの階のからくりを解いて、頂上をめざそう。まちがえるたびに、針が5分すすむ。</p>${r.n ? `<p class="bs">脱出 ${r.n}回　いちばんよい記録：のこり ${60 - r.best}分</p>` : ""}<div class="bx-btns"><button type="button" class="bx-go" id="ktGo">${c ? `${c.f + 1}階のつづきから` : "塔に入る"}</button>${c ? `<button type="button" class="bx-go sub" id="ktNew">最初から</button>` : ""}</div></div></div>`);
+  const st = () => { KT = { f: 0, m: 0 }; ktIntro(); }; $("ktGo").onclick = () => { if (c) { KT = { ...c }; ktFloor(); } else st(); }; if ($("ktNew")) $("ktNew").onclick = st; $("ktX").focus({ preventScroll: true });
+}
+function ktIntro() {
+  let n = 0; cxBgm("night"); const go = () => { if (n >= TOWER.intro.length) return ktClimb(); ktSet(`<div class="kt-pg"><button class="cx-x" type="button" id="ktX" aria-label="入口にもどる">×</button><div class="ck">${ktClock(0)}</div><p class="tk" role="status">${esc(TOWER.intro[n++])}</p><button type="button" class="bx-go" id="ktK">つぎへ</button></div>`); $("ktK").onclick = go; $("ktK").focus({ preventScroll: true }); }; go();
+}
+function ktClimb() {
+  const r = ktRec(); r.cur = { f: KT.f, m: KT.m }; store.set("dl3-tower", r); if (!btAnim()) return KT.f < 5 ? ktFloor() : ktTop();
+  ktSet(`<div class="kt-cl" role="status"><div style="--f:${KT.f}">${ktTower(KT.f)}</div><h2>${KT.f < 5 ? `${KT.f + 1}階　${TOWER.floors[KT.f].n}` : "頂上"}</h2></div>`); sfx("ok"); KT.tm = setTimeout(() => { if (KT) KT.f < 5 ? ktFloor() : ktTop(); }, 1700);
+}
+function ktFrame(F, body, stage) {
+  ktSet(`<div class="kt-rm f${KT.f}"><div class="kt-hd"><button class="cx-x" type="button" id="ktX" aria-label="入口にもどる">×</button><div id="ktC">${ktClock(KT.m)}</div><span><small>真夜中まで</small><b id="ktL">あと${60 - KT.m}分</b></span><span class="fl"><small>${KT.f < 5 ? `${KT.f + 1}階` : "頂上"}</small><b>${esc(F.n || "文字盤")}</b></span><button type="button" class="hn" id="ktH">ヒント<small>3分すすむ</small></button></div>
+    <div class="kt-sg"><div class="in">${stage}</div></div><div class="kt-bd2"><p class="say">${esc(F.say)}</p><div class="msg" id="ktM" role="status"></div><div id="ktP">${body}</div></div></div>`);
+  $("ktH").onclick = () => { $("ktH").disabled = true; if (ktTick(3)) ktMsg("hi", "ヒント", F.hint); };
+}
+function ktTick(n) {
+  KT.m = Math.min(60, KT.m + n); $("ktC").querySelector(".mh").style.transform = `rotate(${KT.m * 6}deg)`; $("ktC").querySelector(".hh").style.transform = `rotate(${330 + KT.m / 2}deg)`; $("ktL").textContent = `あと${60 - KT.m}分`; $("ktC").classList.remove("tk"); void $("ktC").offsetWidth; $("ktC").classList.add("tk");
+  const r = ktRec(); r.cur = { f: KT.f, m: Math.min(KT.m, 55) }; store.set("dl3-tower", r); if (KT.m >= 60) { ktFail(); return false; } return true;
+}
+const ktMsg = (c, h, t) => { $("ktM").className = "msg " + c; $("ktM").innerHTML = `<b>${esc(h)}</b>${esc(t)}`; };
+function ktMiss(t) { sfx("stop"); if (!ktTick(5)) return false; ktMsg("ng", "ガタン。針が5分すすんだ", t); const s = document.querySelector(".kt-sg"); s.classList.remove("sk"); void s.offsetWidth; s.classList.add("sk"); return true; }
+function ktFloor() {
+  const F = TOWER.floors[KT.f]; cxBgm("tense");
+  ktFrame(F, "", `<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${ktRoom(KT.f)}</svg>${F.look.map((l, i) => `<button type="button" class="kt-lk" data-l="${i}" style="left:clamp(74px, ${l[2]}%, calc(100% - 74px));top:${l[3]}%"><i aria-hidden="true"></i>${esc(l[0])}</button>`).join("")}`);
+  document.querySelectorAll("#ktIn [data-l]").forEach((b) => (b.onclick = () => { const l = F.look[b.dataset.l]; b.classList.add("sn"); sfx("ok"); ktMsg("cl", l[0], l[1]); }));
+  [ktUrl, ktPass, ktCode, ktPerm, ktCopy][KT.f](F); $("ktIn").querySelector(".kt-lk").focus({ preventScroll: true });
+}
+function ktAsk(a, done) {
+  $("ktP").innerHTML = `<p class="q">${esc(a[0])}</p><div class="cx-cs">${a[1].map((t, i) => `<button type="button" data-a="${i}">${esc(t)}</button>`).join("")}</div>`;
+  $("ktP").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => { if (+b.dataset.a === a[2]) { sfx("ok"); ktMsg("ok", "そのとおり", a[3]); done(); } else { b.disabled = true; ktMiss(a[3]); } })); $("ktP").querySelector("[data-a]").focus({ preventScroll: true });
+}
+function ktDone(F) {
+  sfx("crit"); clearInterval(KT.iv); KT.key = null; document.querySelector(".kt-sg").classList.add("dn"); $("ktH").hidden = true; $("ktM").className = "msg"; $("ktM").innerHTML = "";
+  $("ktP").innerHTML = `<div class="kt-ok"><div class="lt" aria-label="文字「${F.k}」">${F.k}</div><div><h3>からくりが解けた</h3><p>${esc(F.les)}</p></div></div><button type="button" class="bx-go" id="ktK">${KT.f < 4 ? "上の階へ" : "頂上へ"}</button>`;
+  $("ktK").onclick = () => { KT.f++; ktClimb(); }; $("ktK").focus({ preventScroll: true });
+}
+/* 1階：住所の持ち主 */
+function ktUrl(F) {
+  let k = 0; const own = ["みつば銀行", "kakunin.test という、知らないだれか", "anzen.test という、知らないだれか"];
+  const draw = () => {
+    if (k === 3) { $("ktP").innerHTML = `<p class="q">3つの持ち主が分かった。みつば銀行の扉を、開けなさい。</p><div class="kt-ds">${F.urls.map(([p], i) => `<button type="button" data-u="${i}"><b>${"一二三"[i]}の扉</b><span>${esc(p.join(""))}</span></button>`).join("")}</div>`; $("ktP").querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => { if (+b.dataset.u === F.real) { document.querySelector(".kt-dr.d0").classList.add("op"); ktDone(F); } else { b.disabled = true; ktMiss(`その扉の持ち主は、${own[b.dataset.u]}。`); } })); $("ktP").querySelector("[data-u]").focus({ preventScroll: true }); return; }
+    const [p, a] = F.urls[k]; $("ktP").innerHTML = `<p class="q">${"一二三"[k]}の扉（${k + 1} / 3）。持ち主の部分は、どこ？</p><div class="kt-ur">${p.map((t, i) => `<button type="button" data-i="${i}">${esc(t)}</button>`).join("")}</div>`;
+    $("ktP").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { if (+b.dataset.i === a) { sfx("ok"); ktMsg("ok", "読めた", `この扉の持ち主は、${own[k]}。`); k++; draw(); } else { b.disabled = true; ktMiss("そこは、持ち主の名前ではない。石板を読んでみよう。"); } })); $("ktP").querySelector("[data-i]").focus({ preventScroll: true });
+  }; draw();
+}
+/* 2階：合言葉 */
+function ktPass(F) {
+  let pick = []; const ts = shuffle(F.tiles.map((_, i) => i));
+  const draw = () => {
+    const n = pick.reduce((a, i) => a + F.tiles[i][0].length, 0); $("ktP").innerHTML = `<div class="kt-pw" aria-label="えらんだ合言葉">${[0, 1, 2, 3].map((i) => (pick[i] === undefined ? `<span></span>` : `<span class="on">${F.tiles[pick[i]][0]}</span>`)).join("")}</div><div class="kt-ts">${ts.map((i) => `<button type="button" data-w="${i}" aria-pressed="${pick.includes(i)}" class="${pick.includes(i) ? "on" : ""}">${F.tiles[i][0]}</button>`).join("")}</div><button type="button" class="bx-go" id="ktK"${pick.length === 4 ? "" : " disabled"}>${pick.length === 4 ? `この${n}文字で、番人にいどむ` : `あと${4 - pick.length}枚えらぶ`}</button>`;
+    $("ktP").querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { const i = +b.dataset.w; if (pick.includes(i)) pick = pick.filter((x) => x !== i); else if (pick.length < 4) pick.push(i); draw(); $("ktP").querySelector(`[data-w="${i}"]`).focus({ preventScroll: true }); }));
+    $("ktK").onclick = () => { const bad = pick.filter((i) => F.tiles[i][1]); if (bad.length) { ktMiss(`番人は「${F.tiles[bad[0]][0]}」を知っていた（${F.tiles[bad[0]][2]}）。そこから、残りも当てられた。`); return; } sfx("crit"); ktMsg("ok", "番人の手が止まった", "ためしても、ためしても、終わらない。番人は首をひねっている。"); document.querySelector(".kt-gm").classList.add("st"); ktAsk(F.ask, () => ktDone(F)); };
+  }; draw();
+}
+/* 3階：変わる番号 */
+function ktCode(F) {
+  let code = "", inp = "", left = 0, k = 0; const T = 30, slow = btSlow();
+  const nw = () => { code = String(Math.floor(Math.random() * 900000) + 100000); left = T; const c = $("ktN"); if (c) { c.textContent = code; } };
+  const pad = () => {
+    $("ktP").innerHTML = `<div class="kt-cd"><div class="lm"><small>ランプの番号</small><b id="ktN">${code}</b><i id="ktT" style="width:${slow ? 100 : (left / T) * 100}%"></i></div><div class="in" id="ktI" role="status" aria-label="打った番号"></div><div class="kp">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "消す", 0].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join("")}</div></div>`;
+    const show = () => ($("ktI").innerHTML = Array.from({ length: 6 }, (_, i) => `<span>${inp[i] || ""}</span>`).join(""));
+    const hit = (n) => {
+      if (n === "消す") inp = inp.slice(0, -1); else if (inp.length < 6) inp += n; show(); if (inp.length < 6) { if (inp.length === 3 && k < 1) { k = 1; KT.key = null; clearInterval(KT.iv); ktAsk(F.bird[0], () => { run(); pad(); }); } return; }
+      if (inp === code) { clearInterval(KT.iv); KT.key = null; ktAsk(F.bird[1], () => ktDone(F)); } else { inp = ""; show(); ktMiss("番号がちがう。ランプの番号は、変わったかもしれない。"); }
+    };
+    KT.key = hit; show(); $("ktP").querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => hit(b.dataset.n))); $("ktP").querySelector("[data-n]").focus({ preventScroll: true });
+  };
+  const run = () => { clearInterval(KT.iv); if (slow) return; KT.iv = setInterval(() => { if (document.hidden) return; left--; if (left <= 0) { nw(); if (inp) { inp = ""; if ($("ktI")) $("ktI").innerHTML = "<span></span>".repeat(6); } ktMsg("cl", "ランプ", "番号が変わった。もう一度、最初から打とう。"); } if ($("ktT")) $("ktT").style.width = (left / T) * 100 + "%"; }, 1000); };
+  nw(); run(); pad();
+}
+/* 4階：許可の歯車 */
+function ktPerm(F) {
+  const st = F.apps.map((a) => [...a[3]]);
+  $("ktP").innerHTML = `<div class="kt-pm">${F.apps.map((a, i) => `<section><h3>${a[0]}</h3><p>${esc(a[1])}</p><div>${F.perms.map((p, j) => `<button type="button" data-g="${i}${j}" aria-pressed="${!!st[i][j]}">${p}</button>`).join("")}</div></section>`).join("")}</div><button type="button" class="bx-go" id="ktK">歯車を回す</button>`;
+  $("ktP").querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const [i, j] = b.dataset.g; st[i][j] ^= 1; b.setAttribute("aria-pressed", !!st[i][j]); sfx("ok"); }));
+  $("ktK").onclick = () => { const i = F.apps.findIndex((a, n) => a[2].some((v, j) => v !== st[n][j])); if (i < 0) return ktDone(F); const a = F.apps[i], j = a[2].findIndex((v, n) => v && !st[i][n]); ktMiss(j >= 0 ? `「${a[0]}」の歯車が足りない。「${F.perms[j]}」がないと、仕事ができない。` : `「${a[0]}」の歯車が多すぎる。「${F.perms[a[2].findIndex((v, n) => !v && st[i][n])]}」は、仕事にいらない。`); };
+}
+/* 5階：写し */
+function ktCopy(F) {
+  let pick = [];
+  $("ktP").innerHTML = `<div class="kt-sp">${F.spots.map((s, i) => `<button type="button" data-c="${i}" aria-pressed="false"><b>${s[0]}</b><span>${s[1]}</span></button>`).join("")}</div><button type="button" class="bx-go" id="ktK" disabled>あと2つえらぶ</button>`;
+  const go = $("ktK"); $("ktP").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const i = +b.dataset.c; if (pick.includes(i)) pick = pick.filter((x) => x !== i); else if (pick.length < 2) pick.push(i); $("ktP").querySelectorAll("[data-c]").forEach((x, n) => x.setAttribute("aria-pressed", pick.includes(n))); go.disabled = pick.length < 2; go.textContent = pick.length < 2 ? `あと${2 - pick.length}つえらぶ` : "ここに写しを置く"; }));
+  go.onclick = () => {
+    const fire = pick.some((i) => F.spots[i][2]), ice = pick.some((i) => F.spots[i][3]), sg = document.querySelector(".kt-sg"); sg.classList.remove("fire", "ice"); void sg.offsetWidth;
+    if (!fire) { sg.classList.add("fire"); ktMiss("炎がこの部屋をつつみ、写しは2つとも焼けてしまった。"); return; } if (!ice) { sg.classList.add("ice"); ktMiss("氷が線を伝って走り、写しは2つとも凍ってしまった。"); return; }
+    sg.classList.add("fire", "ice"); sfx("crit"); ktMsg("ok", "写しが残った", "炎が来れば遠くの蔵が、氷が来れば線をぬいた箱が、写真を守る。"); ktAsk(F.ask, () => ktDone(F));
+  };
+}
+/* 頂上：文字をならべる */
+function ktTop() {
+  const F = TOWER.top; let pick = []; const ls = shuffle([0, 1, 2, 3, 4]), W = [...F.word]; cxBgm("night");
+  ktFrame(F, "", `<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="300" fill="#0E2A2E"/>${ktGear(80, 220, 90, 14, "#1C4A4C", "a")}${ktGear(520, 90, 80, 14, "#1C4A4C", "b")}<circle cx="300" cy="150" r="138" fill="#F4E9CC" stroke="#C99A3E" stroke-width="12"/>${Array.from({ length: 12 }, (_, i) => `<path d="M300 24v${i % 3 ? 10 : 20}" transform="rotate(${i * 30} 300 150)" stroke="#22343A" stroke-width="${i % 3 ? 4 : 8}"/>`).join("")}</svg><div class="kt-wd" id="ktW" role="status"></div>`);
+  const draw = () => {
+    $("ktW").innerHTML = W.map((_, i) => `<span class="${pick[i] === undefined ? "" : "on"}">${pick[i] === undefined ? "" : W[pick[i]]}</span>`).join("");
+    $("ktP").innerHTML = `<div class="kt-ls">${ls.map((i) => `<button type="button" data-w="${i}"${pick.includes(i) ? " disabled" : ""}>${W[i]}</button>`).join("")}</div><button type="button" class="bx-go sub" id="ktZ"${pick.length ? "" : " disabled"}>ひとつもどす</button>`;
+    $("ktP").querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { pick.push(+b.dataset.w); sfx("ok"); draw(); if (pick.length < 5) { $("ktP").querySelector("[data-w]:not(:disabled)").focus({ preventScroll: true }); return; } if (pick.every((x, i) => x === i)) return ktWin(); pick = []; if (ktMiss("針は動かない。文字の順番がちがう。")) draw(); })); $("ktZ").onclick = () => { pick.pop(); draw(); };
+  }; draw(); $("ktP").querySelector("[data-w]").focus({ preventScroll: true });
+}
+function ktFail() {
+  const r = ktRec(); r.cur = null; store.set("dl3-tower", r); cxBgm(); sfx("stop"); const f = KT.f;
+  ktSet(`<div class="kt-pg fl"><div class="ck bl">${ktClock(0, 12)}</div><h2>${TOWER.fail[0]}</h2><p>${TOWER.fail[1]}</p><p>${f < 5 ? `${f + 1}階「${TOWER.floors[f].n}」のヒント：${esc(TOWER.floors[f].hint)}` : esc(TOWER.top.hint)}</p><div class="bx-btns"><button type="button" class="bx-go" id="ktK">つぎの夜、もう一度</button><button type="button" class="bx-go sub" id="ktB">入口へ</button></div></div>`);
+  $("ktK").onclick = () => { KT = { f: 0, m: 0 }; ktClimb(); }; $("ktB").onclick = ktMenu; $("ktK").focus({ preventScroll: true });
+}
+function ktWin() {
+  const m = KT.m, r = ktRec(), first = !r.n; r.n++; r.best = r.best === null ? m : Math.min(r.best, m); r.cur = null; store.set("dl3-tower", r); addXP(first ? 80 : 20); checkAch(); sfx("end"); confetti(); cxBgm("fest");
+  const rk = TOWER.ranks.find((x) => m <= x[0]) || TOWER.ranks[2], L = ktLights(), on = L.filter((x) => x[2]).length;
+  ktSet(`<div class="kt-wn"><div class="sk"><b class="sun" aria-hidden="true"></b><div class="ck">${ktClock(m)}</div></div><div class="tx"><small>た し か め る</small><h2>針が、動きだした</h2><p>のこり ${60 - m}分。扉が開き、朝の風が入ってくる。きみの称号は<b>「${rk[1]}」</b>。${rk[2]}</p></div><section><h3>頂上から見える、きみの町　<small>灯り ${on} / ${L.length}</small></h3><div class="kt-vw">${L.map(([k, n, o, h]) => `<a href="#${h}" class="${o ? "on" : ""}"><svg viewBox="0 0 ${["soudan", "watch", "news"].includes(k) ? 240 : 160} 142" aria-hidden="true">${VT_B[k]}</svg><span>${n}</span><small>${o ? "灯りがついた" : "まだ暗い"}</small></a>`).join("")}</div><p>${on === L.length ? "町じゅうの灯りが、きみに手をふっているようだ。" : "暗い建物を押すと、その場所へ行ける。遊ぶと灯りがつく。"}</p></section><button type="button" class="bx-go" id="ktK">塔をおりる</button></div>`);
+  $("ktK").onclick = ktMenu; $("ktK").focus({ preventScroll: true });
+}
+const ktLights = () => [["soudan", "相談所", tnRec().n > 0, "soudan"], ["watch", "夜の見回り", mwRec().n > 0, "mimawari"], ["news", "見抜き新聞", nwRec().n > 0, "shinbun"], ["cinema", "映画館", STORIES.some((s) => cxRec(s).ends.length), "story"], ["dojo", "道場", Object.keys(btRec()).length > 0, "battle"]];
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
 const SEASON = {
