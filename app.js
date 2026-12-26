@@ -256,7 +256,8 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeSugo(true); closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "sugoroku") closeSugo(true); else { closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openSugo(); return; }
   if (h !== "tokei") closeTower(true); else { closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openTower(); return; }
   if (h !== "shinbun") closeNews(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openNews(); return; }
   if (h !== "mimawari") closeWatch(true); else { closeTown(true); closeBattle(true); showView("home"); openWatch(); return; }
@@ -455,6 +456,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["双", "見抜きすごろく", "1台で1〜4人。町の一年をめぐる", "#sugoroku", null, null, sgRec().n ? `${sgRec().n}回` : "", null],
       ["塔", "時計塔からの脱出", "合言葉、番号、アプリの許可。からくりの謎を解く", "#tokei", null, null, ktRec().n ? "脱出ずみ" : "", null],
       ["新", "見抜き新聞", "うわさを調べて、町の新聞の一面を作る", "#shinbun", null, null, `結末${nwRec().e.length}/4`, null],
       ["提", "夜の見回り", "提灯を持って歩き、化けギツネをさがす", "#mimawari", null, null, `葉っぱ${mwRec().n}/4`, null],
@@ -1041,6 +1043,8 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "sg1", ic: "双", n: "町の一年", d: "見抜きすごろくを、最後まで遊ぶ", got: sgRec().n >= 1 },
+    { id: "sgq", ic: "札", n: "見抜きカードの達人", d: "見抜きすごろくで、24枚の見抜きカードにぜんぶ正解する", got: sgRec().seen.length >= 24 },
     { id: "kt1", ic: "塔", n: "塔をおりた人", d: "時計塔から脱出する", got: ktRec().n >= 1 },
     { id: "ktm", ic: "針", n: "時計塔の主", d: "針を一度もすすめずに、時計塔から脱出する", got: ktRec().best === 0 },
     { id: "ktl", ic: "朝", n: "町じゅうの灯り", d: "相談所、見回り、新聞、映画館、道場の全部に灯りをつけて、時計塔から脱出する", got: ktRec().n >= 1 && ktLights().every((x) => x[2]) },
@@ -4704,7 +4708,7 @@ function cxBgm(k) {
   const [ms, top, bass] = CX_SONG[k]; let i = 0;
   const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
   cxBeat = setInterval(() => {
-    if (!(CX || MW || NW || KT) || !actx || document.hidden) return;
+    if (!(CX || MW || NW || KT || SG) || !actx || document.hidden) return;
     try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
     i++;
   }, ms);
@@ -4999,7 +5003,7 @@ function townHTML() {
   return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
   <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
   <div class="vt-lamps" aria-hidden="true">${lamp}</div>
-  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}<a class="vt-tw" href="#tokei">${ktClock(new Date().getMinutes(), new Date().getHours() % 12)}<span><b>時計塔からの脱出</b><small>${ktRec().n ? `脱出 ${ktRec().n}回・のこり${60 - ktRec().best}分` : "合言葉や番号の、からくりの謎を解く"}</small></span><svg class="gs" viewBox="0 0 150 128" aria-hidden="true">${ktGear(50, 80, 44, 12, "#C99A3E", "a")}${ktGear(114, 46, 34, 10, "#8A6A2C", "b")}</svg></a></div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}<a class="vt-tw" href="#tokei">${ktClock(new Date().getMinutes(), new Date().getHours() % 12)}<span><b>時計塔からの脱出</b><small>${ktRec().n ? `脱出 ${ktRec().n}回・のこり${60 - ktRec().best}分` : "合言葉や番号の、からくりの謎を解く"}</small></span><svg class="gs" viewBox="0 0 150 128" aria-hidden="true">${ktGear(50, 80, 44, 12, "#C99A3E", "a")}${ktGear(114, 46, 34, 10, "#8A6A2C", "b")}</svg></a><a class="vt-tw sgt" href="#sugoroku"><span class="dc" aria-hidden="true">${sgDots(5)}</span><span><b>見抜きすごろく</b><small>${sgRec().cur ? "つづきがあります" : "1台で、1〜4人。家族や教室で"}</small></span><span class="sg-fs" aria-hidden="true">${["yui", "gen", "leo"].map((k) => cxFace(k, "smile")).join("")}</span></a></div>
   <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
 }
 /* 相談所 */
@@ -5498,6 +5502,127 @@ function ktWin() {
   $("ktK").onclick = ktMenu; $("ktK").focus({ preventScroll: true });
 }
 const ktLights = () => [["soudan", "相談所", tnRec().n > 0, "soudan"], ["watch", "夜の見回り", mwRec().n > 0, "mimawari"], ["news", "見抜き新聞", nwRec().n > 0, "shinbun"], ["cinema", "映画館", STORIES.some((s) => cxRec(s).ends.length), "story"], ["dojo", "道場", Object.keys(btRec()).length > 0, "battle"]];
+/* ===== 見抜きすごろく：1台をかこんで、1〜4人で町の一年をめぐる ===== */
+const SUGO = (window.DL && window.DL.sugoroku) || null;
+let SG = null;
+const sgRec = () => store.get("dl3-sugo", null) || { n: 0, best: 0, seen: [], cur: null };
+const SG_N = 32;
+/* マスの種類：q=見抜き e=できごと t=相談 v=声かけ */
+const sgType = (i) => (i === 0 ? "s" : i === SG_N - 1 ? "g" : "qeqtqvqe"[i % 8]);
+const SG_NM = { s: ["出発", ""], g: ["ゴール", ""], q: ["見抜き", "？"], e: ["できごと", "！"], t: ["相談所", "話"], v: ["声かけ", "声"] };
+const SG_COL = ["#D8433B", "#2B6CB0", "#2E8B57", "#B7791F"];
+const SG_BG = (() => {
+  const C = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`, tree = (x, y, s, c, d) => `<path d="M${x - 5 * s} ${y}l3-${46 * s}h${6 * s}l3 ${46 * s}z" fill="#7A583C"/>` + C(x, y - 62 * s, 30 * s, c) + C(x - 24 * s, y - 46 * s, 22 * s, d) + C(x + 24 * s, y - 46 * s, 22 * s, d);
+  return [
+    `<rect width="800" height="200" fill="#CDE8F5"/><path d="M0 130q200-60 400-10t400-20v100H0z" fill="#B9DCA0"/><path d="M0 162q220-40 420-6t380-14v58H0z" fill="#9FCB84"/>${tree(60, 160, 1.3, "#F7C3D3", "#F2A9C0")}${tree(420, 146, 1, "#F7C3D3", "#F2A9C0")}${tree(740, 156, 1.4, "#F7C3D3", "#F2A9C0")}`,
+    `<rect width="800" height="200" fill="#1F4E86"/>${[[130, 50, "#FFD675"], [400, 40, "#FF9FB0"], [650, 58, "#A6E8FF"]].map(([x, y, c]) => Array.from({ length: 12 }, (_, i) => `<path d="M${x} ${y - 12}v-24" transform="rotate(${i * 30} ${x} ${y})" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`).join("")).join("")}<path d="M0 120h800v80H0z" fill="#2F86B8"/><path d="M0 134q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0" stroke="#A9DDF0" stroke-width="4" fill="none"/><path d="M0 176q200-26 420-4t380-6v34H0z" fill="#F0DCA8"/>`,
+    `<rect width="800" height="200" fill="#F3C08A"/>${C(640, 56, 34, "#FFF0C2")}<path d="M0 116l120-66 130 60 110-50 150 70 120-56 170 66v60H0z" fill="#C4714A"/><path d="M0 160q220-40 420-8t380-14v62H0z" fill="#A8553A"/>${tree(90, 166, 1.3, "#E0562F", "#F09A36")}${tree(360, 156, 1, "#F09A36", "#E0562F")}${tree(730, 164, 1.3, "#E0562F", "#F5B942")}`,
+    `<rect width="800" height="200" fill="#2C3A66"/><path d="M0 130l150-80 130 70 140-90 150 90 120-60 110 60v80H0z" fill="#5E7099"/><path d="M420 30l-34 22 20 6 14-8 16 10 18-8z" fill="#FFF"/><path d="M0 152q220-40 420-8t380-14v70H0z" fill="#EEF4FA"/>${[70, 330, 742].map((x) => `<path d="M${x} 74l34 48h-16l26 40h-88l26-40h-16z" fill="#2F6A54"/><path d="M${x} 74l14 20q-14 8-28 0z" fill="#FFF"/>`).join("")}${C(560, 146, 22, "#FFF")}${C(560, 114, 15, "#FFF")}${C(555, 111, 2.500, "#22283A")}${C(565, 111, 2.500, "#22283A")}`
+  ].map((s) => `<svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`);
+})();
+const sgDots = (n) => `<span class="sg-ds d${n}">${"<i></i>".repeat(n)}</span>`;
+const sgName = (p) => TOWN.cast[p.k].n;
+function openSugo() {
+  closeSugo(true); if (!SUGO || !TOWN) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx sg" id="sg" role="dialog" aria-modal="true" aria-label="見抜きすごろく"><div class="cx-in" id="sgIn"></div></div>`);
+  document.addEventListener("keydown", sgKey); window.addEventListener("resize", sgLay); document.body.classList.add("bx-lock"); sgMenu();
+}
+function sgStop() { if (SG) { clearTimeout(SG.tm); SG.dead = true; } }
+function closeSugo(silent) {
+  if (!$("sg")) return; sgStop(); SG = null; cxBgm(); document.removeEventListener("keydown", sgKey); window.removeEventListener("resize", sgLay); $("sg").remove(); document.body.classList.remove("bx-lock");
+  if (!silent && location.hash === "#sugoroku") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function sgKey(e) { if (e.key === "Escape") { if (SG) sgMenu(); else closeSugo(); } }
+function sgMenu() {
+  sgStop(); SG = null; cxBgm(); const r = sgRec(), ks = Object.keys(TOWN.cast); let n = 2, pick = ["yui", "gen", "leo", "toki"];
+  $("sgIn").innerHTML = `<div class="sg-menu"><button class="cx-x" type="button" id="sgX" aria-label="閉じる">×</button><header><div class="lg" aria-hidden="true">${"見抜きすごろく".split("").map((c, i) => `<i style="--i:${i}">${c}</i>`).join("")}</div><h2 class="sr">見抜きすごろく</h2><p>1台をかこんで、町の一年をめぐろう。正しく見抜くと「安心」がふえる。まよったら、となりの人に相談していい。むしろ、相談したほうが強い。</p></header>${r.cur ? `<button type="button" class="bx-go" id="sgC">つづきから（${r.cur.ps.length}人・${r.cur.rd}周目）</button>` : ""}<section id="sgS"></section></div>`;
+  const draw = () => {
+    $("sgS").innerHTML = `<h3>何人で遊ぶ？</h3><div class="sg-nn" role="group" aria-label="人数">${[1, 2, 3, 4].map((x) => `<button type="button" data-n="${x}" aria-pressed="${x === n}">${x}人</button>`).join("")}</div>${n === 1 ? `<p class="nt">町の人が2人、いっしょに遊びます。</p>` : ""}<h3>こまをえらぶ</h3><div class="sg-pk">${Array.from({ length: n }, (_, i) => `<button type="button" data-p="${i}" style="--c:${SG_COL[i]}" aria-label="${i + 1}人目のこま、${esc(TOWN.cast[pick[i]].n)}。押すと変わる"><span aria-hidden="true">${cxFace(pick[i], "smile")}</span><b>${i + 1}人目</b><small>${esc(TOWN.cast[pick[i]].n)}　↻</small></button>`).join("")}</div><button type="button" class="bx-go${r.cur ? " sub" : ""}" id="sgG">${r.cur ? "新しく始める" : "出発する"}</button><p class="nt">およそ${[8, 8, 11, 14][n - 1]}分。だれかがゴールした回で終わります。</p>`;
+    $("sgS").querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { n = +b.dataset.n; draw(); $("sgS").querySelector(`[data-n="${n}"]`).focus({ preventScroll: true }); }));
+    $("sgS").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const i = +b.dataset.p; let j = ks.indexOf(pick[i]); do j = (j + 1) % ks.length; while (pick.slice(0, n).includes(ks[j])); const o = pick.indexOf(ks[j]); if (o >= 0) pick[o] = pick[i]; pick[i] = ks[j]; sfx("ok"); draw(); $("sgS").querySelector(`[data-p="${i}"]`).focus({ preventScroll: true }); }));
+    $("sgG").onclick = () => { const ps = pick.slice(0, n).map((k) => ({ k, cpu: false })); if (n === 1) ks.filter((k) => k !== pick[0]).slice(0, 2).forEach((k) => ps.push({ k, cpu: true })); SG = { ps: ps.map((p) => ({ ...p, pos: 0, pt: 5, ca: 1, ok: 0, so: 0, ko: 0 })), t: 0, rd: 1, used: {} }; sgBoard(); };
+  }; draw();
+  $("sgX").onclick = () => closeSugo(); if ($("sgC")) $("sgC").onclick = () => { SG = JSON.parse(JSON.stringify(r.cur)); sgBoard(); }; $("sg").scrollTop = 0; $("sgX").focus({ preventScroll: true });
+}
+const sgCols = () => ($("sg").clientWidth >= 820 ? 8 : 4);
+function sgBoard() {
+  $("sgIn").innerHTML = `<div class="sg-pl"><div class="sg-hd"><button class="cx-x" type="button" id="sgX" aria-label="入口にもどる">×</button><div id="sgP" class="ps"></div></div><div class="sg-bw"><div class="sg-bd" id="sgB">${SUGO.seasons.map((s, i) => `<div class="se s${i}" data-s="${i}">${SG_BG[i]}<b>${s.n}<small>${s.s}</small></b></div>`).join("")}<svg class="rt" id="sgR" aria-hidden="true"><path/></svg>${Array.from({ length: SG_N }, (_, i) => { const t = sgType(i); return `<div class="ce ${t}" data-i="${i}"><i>${SG_NM[t][1] || (t === "s" ? "出発" : "ゴール")}</i><small>${SG_NM[t][1] ? SG_NM[t][0] : ""}</small></div>`; }).join("")}${SG.ps.map((p, i) => `<div class="tk" id="sgT${i}" style="--c:${SG_COL[i]}" aria-hidden="true"><span>${cxFace(p.k, "smile")}</span></div>`).join("")}</div></div><div class="sg-dk" id="sgD"></div><div id="sgM"></div></div>`;
+  $("sgX").onclick = sgMenu; sgLay(); sgTurn();
+}
+/* 盤は、広い画面で8列、せまい画面で4列。蛇のように折りかえす */
+function sgLay() {
+  const B = $("sgB"); if (!B || !SG) return; const c = sgCols(), rows = SG_N / c; B.style.setProperty("--co", c); B.style.setProperty("--ro", rows); const pt = [];
+  B.querySelectorAll(".ce").forEach((e, i) => { const r = Math.floor(i / c), k = i % c; e.style.gridRow = r + 1; e.style.gridColumn = (r % 2 ? c - k : k + 1); });
+  B.querySelectorAll(".se").forEach((e, i) => { const h = 8 / c; e.style.gridRow = `${i * h + 1} / span ${h}`; });
+  B.querySelectorAll(".ce").forEach((e) => pt.push([e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2])); $("sgR").firstChild.setAttribute("d", "M" + pt.map((p) => p.join(" ")).join("L"));
+  SG.ps.forEach((_, i) => sgPut(i));
+}
+function sgPut(i) {
+  const p = SG.ps[i], e = $("sgB").querySelector(`[data-i="${p.pos}"]`), T = $("sgT" + i), same = SG.ps.map((x, j) => (x.pos === p.pos ? j : -1)).filter((j) => j >= 0), k = same.indexOf(i), off = same.length > 1 ? (k - (same.length - 1) / 2) * 15 : 0;
+  T.style.transform = `translate(${e.offsetLeft + e.offsetWidth / 2 - 23 + off}px, ${e.offsetTop + e.offsetHeight / 2 - 48}px)`; T.style.zIndex = 5 + (i === SG.t ? 5 : k);
+}
+function sgSee(pos, sm) { const e = $("sgB").querySelector(`[data-i="${pos}"]`), S = $("sg"), y = e.getBoundingClientRect().top + S.scrollTop - S.clientHeight * 0.36; S.scrollTo({ top: Math.max(0, y), behavior: sm && btAnim() ? "smooth" : "auto" }); }
+function sgHud() {
+  $("sgP").innerHTML = SG.ps.map((p, i) => `<div class="${i === SG.t ? "on" : ""}" style="--c:${SG_COL[i]}"><span aria-hidden="true">${cxFace(p.k, "smile")}</span><b>${esc(sgName(p))}</b><small>安心 <em>${p.pt}</em> <span class="ca" aria-label="相談カード${p.ca}枚">札${p.ca}</span></small></div>`).join("");
+}
+const sgWait = (f, ms) => { const g = SG; clearTimeout(g.tm); g.tm = setTimeout(() => { if (SG === g && !g.dead) f(); }, ms); };
+function sgTurn() {
+  const p = SG.ps[SG.t], r = sgRec(); r.cur = JSON.parse(JSON.stringify({ ps: SG.ps, t: SG.t, rd: SG.rd, used: SG.used })); store.set("dl3-sugo", r); sgHud(); SG.ps.forEach((_, i) => { sgPut(i); $("sgT" + i).classList.toggle("on", i === SG.t); });
+  const se = Math.min(3, Math.floor(p.pos / 8)); $("sgB").querySelectorAll(".se").forEach((e, i) => e.classList.toggle("on", i === se)); cxBgm(["calm", "fest", "calm", "night"][se]); sgSee(p.pos, true); $("sgM").innerHTML = "";
+  $("sgD").innerHTML = `<div class="who" style="--c:${SG_COL[SG.t]}"><b>${esc(sgName(p))}の番</b><small>${p.cpu ? "町の人" : SG.ps.filter((x) => !x.cpu).length > 1 ? "この人へ、どうぞ" : `ゴールまで あと${SG_N - 1 - p.pos}`}</small></div><div class="sg-dc" id="sgC"><div class="cu">${[1, 2, 3, 4, 5, 6].map((n) => `<div class="f${n}">${sgDots(n)}</div>`).join("")}</div></div><button type="button" class="bx-go" id="sgG"${p.cpu ? " disabled" : ""}>${p.cpu ? "ふっている……" : "サイコロをふる"}</button>`;
+  if (p.cpu) sgWait(sgRoll, 900); else { $("sgG").onclick = sgRoll; $("sgG").focus({ preventScroll: true }); }
+}
+function sgRoll() {
+  const n = 1 + Math.floor(Math.random() * 6), an = btAnim(), g = $("sgG"); g.disabled = true; g.onclick = null; sfx("ok"); const cu = $("sgC").querySelector(".cu"); if (an) cu.classList.add("ro"); cu.dataset.n = n;
+  sgWait(() => { g.innerHTML = `<span role="status">${n}がでた</span>`; sgWait(() => sgMove(SG.t, n, sgLand), an ? 500 : 900); }, an ? 1000 : 0);
+}
+function sgMove(i, n, cb) {
+  const p = SG.ps[i], d = Math.sign(n); let k = Math.abs(n);
+  const st = () => { if (!k || (d > 0 && p.pos >= SG_N - 1) || (d < 0 && p.pos <= 0)) { SG.ps.forEach((_, j) => sgPut(j)); return cb(); } k--; p.pos += d; sgPut(i); const T = $("sgT" + i); T.classList.remove("hp"); void T.offsetWidth; T.classList.add("hp"); sfx("ok"); sgSee(p.pos, true); sgWait(st, btAnim() ? 330 : 60); }; st();
+}
+function sgAdd(i, n) {
+  const p = SG.ps[i], o = p.pt; p.pt = Math.max(0, p.pt + n); sgHud(); const e = $("sgP").children[i]; if (n) e.insertAdjacentHTML("beforeend", `<u class="${n > 0 ? "up" : "dn"}" aria-hidden="true">${n > 0 ? "＋" + n : "−" + -n}</u>`); return p.pt - o;
+}
+function sgCard(cls, hd, body) { $("sgM").innerHTML = `<div class="sg-cv"><div class="sg-cd ${cls}" style="--c:${SG_COL[SG.t]}"><header><span aria-hidden="true">${cxFace(SG.ps[SG.t].k, "normal")}</span><b>${hd}</b></header><div id="sgK">${body}</div></div></div>`; }
+function sgOk(t) { const p = SG.ps[SG.t]; $("sgK").insertAdjacentHTML("beforeend", `<button type="button" class="bx-go" id="sgN">${t || "つぎの人へ"}</button>`); $("sgN").onclick = sgNext; $("sgN").focus({ preventScroll: true }); $("sgN").scrollIntoView({ block: "nearest" }); }
+function sgLand() {
+  const p = SG.ps[SG.t], t = sgType(p.pos), se = Math.min(3, Math.floor(p.pos / 8)), S = SUGO.seasons[se];
+  if (t === "g") { sgAdd(SG.t, 3); sfx("end"); confetti(); sgCard("g", "ゴール！", `<p>一年を、無事にめぐりきった。安心 ＋3。この回が終わったら、結果発表。</p>`); return sgOk(); }
+  if (t === "e") { const e = S.ev[Math.floor(Math.random() * S.ev.length)]; sfx(e[1] > 0 ? "crit" : "stop"); sgAdd(SG.t, e[1]); sgCard("e " + (e[1] > 0 ? "up" : "dn"), `${S.n}のできごと`, `<p class="bg">${esc(e[0])}</p><p>安心 ${e[1] > 0 ? "＋" + e[1] : "−" + -e[1]}${e[2] ? `　${Math.abs(e[2])}マス${e[2] > 0 ? "すすむ" : "もどる"}` : ""}</p>`); SG.mv = e[2]; return sgOk(); }
+  if (t === "t") { p.ca++; p.so++; sgAdd(SG.t, 1); sfx("crit"); sgCard("t", "町の相談所", `<p class="bg">相談カードを1枚もらった。</p><p>まよったときに使うと、まちがいの答えがひとつ消え、相談された人の安心もふえる。安心 ＋1。</p>`); return sgOk(); }
+  if (t === "v") {
+    sgCard("v", "声をかけよう", `<p class="bg">だれに「だいじょうぶ？」と声をかける？</p><p>かけた人も、かけられた人も、安心 ＋2。</p><div class="sg-vs">${SG.ps.map((x, i) => (i === SG.t ? "" : `<button type="button" data-v="${i}" style="--c:${SG_COL[i]}"${p.cpu ? " disabled" : ""}><span aria-hidden="true">${cxFace(x.k, "smile")}</span>${esc(sgName(x))}</button>`)).join("")}</div>`);
+    const go = (i) => { p.ko++; sfx("crit"); sgAdd(SG.t, 2); sgAdd(i, 2); $("sgK").innerHTML = `<p class="bg">${esc(sgName(p))}「だいじょうぶ？」<br>${esc(sgName(SG.ps[i]))}「ありがとう。気にかけてくれて」</p><p role="status">2人とも、安心 ＋2。</p>`; sgOk(); };
+    if (p.cpu) { const lo = SG.ps.map((x, i) => [x.pt, i]).filter(([, i]) => i !== SG.t).sort((a, b) => a[0] - b[0])[0][1]; sgWait(() => go(lo), 1300); } else { $("sgK").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => go(+b.dataset.v))); $("sgK").querySelector("[data-v]").focus({ preventScroll: true }); } return;
+  }
+  /* 見抜きカード */
+  const us = (SG.used[se] = SG.used[se] || []); if (us.length >= S.q.length) us.length = 0; const left = S.q.map((_, i) => i).filter((i) => !us.includes(i)), qi = left[Math.floor(Math.random() * left.length)], q = S.q[qi]; us.push(qi); const od = shuffle([0, 1, 2]);
+  sgCard("q", `${S.n}の見抜きカード`, `<p class="bg">${esc(q[0])}</p><div class="cx-cs">${od.map((i) => `<button type="button" data-a="${i}"${p.cpu ? " disabled" : ""}>${esc(q[1][i])}</button>`).join("")}</div><div class="hp2" id="sgH"></div>`);
+  const ans = (a) => {
+    const ok = a === 0; if (ok) p.ok++; sfx(ok ? "crit" : "stop"); const d = sgAdd(SG.t, ok ? 2 : -2), r = sgRec(), id = se + "-" + qi; if (!p.cpu && ok && !r.seen.includes(id)) { r.seen.push(id); store.set("dl3-sugo", r); }
+    $("sgK").innerHTML = `<div class="rs ${ok ? "ok" : "ng"}" role="status">${ok ? "見抜いた！ 安心 ＋2" : `だまされた……${d ? ` 安心 −${-d}` : ""}`}</div>${p.cpu ? `<p>${esc(sgName(p))}の答え「${esc(q[1][a])}」</p>` : ""}${ok ? "" : `<p class="bg">正解は「${esc(q[1][0])}」</p>`}<p>${esc(q[2])}</p>${!p.pt ? `<p class="hl">安心がなくなったので、みんなが声をかけてくれた。安心 ＋2。</p>` : ""}`; if (!p.pt) p.pt = 2; sgOk();
+  };
+  if (p.cpu) return sgWait(() => ans(Math.random() < 0.7 ? 0 : 1 + Math.floor(Math.random() * 2)), 2200);
+  $("sgK").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => ans(+b.dataset.a)));
+  if (p.ca) { $("sgH").innerHTML = `<button type="button" id="sgA">相談カードを使う（のこり${p.ca}枚）</button>`; $("sgA").onclick = () => {
+    $("sgH").innerHTML = `<p>だれに相談する？</p><div class="sg-vs">${SG.ps.map((x, i) => (i === SG.t ? "" : `<button type="button" data-v="${i}" style="--c:${SG_COL[i]}"><span aria-hidden="true">${cxFace(x.k, "normal")}</span>${esc(sgName(x))}</button>`)).join("")}</div>`;
+    $("sgH").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { const i = +b.dataset.v, x = $("sgK").querySelector(`[data-a="${1 + Math.floor(Math.random() * 2)}"]`); p.ca--; p.so++; sgAdd(i, 1); x.disabled = true; x.classList.add("x"); sfx("ok"); $("sgH").innerHTML = `<p role="status">${esc(sgName(SG.ps[i]))}「これは、ちがうと思うな」。相談された人も、安心 ＋1。</p>`; $("sgK").querySelector("[data-a]:not(:disabled)").focus({ preventScroll: true }); })); $("sgH").querySelector("[data-v]").focus({ preventScroll: true });
+  }; }
+  $("sgK").querySelector("[data-a]").focus({ preventScroll: true });
+}
+function sgNext() {
+  const mv = SG.mv; SG.mv = 0; $("sgM").innerHTML = ""; if (mv) return sgMove(SG.t, mv, sgPass); sgPass();
+}
+function sgPass() {
+  SG.t++; if (SG.t >= SG.ps.length) { if (SG.ps.some((p) => p.pos >= SG_N - 1)) return sgEnd(); SG.t = 0; SG.rd++; } sgTurn();
+}
+function sgEnd() {
+  const r = sgRec(), P = SG.ps, hu = P.filter((p) => !p.cpu); r.cur = null; r.n++; r.best = Math.max(r.best, ...hu.map((p) => p.pt)); store.set("dl3-sugo", r); addXP(40); checkAch(); sfx("end"); confetti(); cxBgm("fest");
+  const mx = (f) => Math.max(...P.map(f)), aw = P.map((p) => { const a = []; if (p.pt === mx((x) => x.pt)) a.push("安心大将"); if (p.ok && p.ok === mx((x) => x.ok)) a.push(`見抜き賞　${p.ok}問`); if (p.so && p.so === mx((x) => x.so)) a.push("相談上手賞"); if (p.ko && p.ko === mx((x) => x.ko)) a.push("やさしい声賞"); if (p.pos >= SG_N - 1) a.push("ゴール"); if (!a.length) a.push("がんばったで賞"); return a; });
+  const od = P.map((_, i) => i).sort((a, b) => P[b].pt - P[a].pt), rk = (i) => 1 + P.filter((x) => x.pt > P[i].pt).length, tk = shuffle([...SUGO.talk]).slice(0, 3); SG.t = -1;
+  $("sgIn").innerHTML = `<div class="sg-en"><small>町の一年、おしまい</small><h2>${P.every((_, i) => rk(i) === 1) ? "みんなで、いちばん" : rk(od[1]) === 1 ? `${od.filter((i) => rk(i) === 1).length}人で、いちばん` : `安心大将は、${esc(sgName(P[od[0]]))}`}</h2><div class="sg-pd">${od.map((i) => `<div class="r${rk(i)}" style="--c:${SG_COL[i]};--w:${(4 - rk(i)) * 0.25}s"><div class="sg-fc" aria-hidden="true">${cxFace(P[i].k, "smile")}</div><div class="sg-bx"><b>${rk(i)}位</b><strong>${esc(sgName(P[i]))}</strong><em>安心 ${P[i].pt}</em>${aw[i].slice(0, 3).map((x) => `<small>${x}</small>`).join("")}</div></div>`).join("")}</div><section><h3>遊んだあとに、話してみよう</h3><ol>${tk.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></section><div class="bx-btns"><button type="button" class="bx-go" id="sgN">もう一度、同じ顔ぶれで</button><button type="button" class="bx-go sub" id="sgB2">入口へ</button></div></div>`;
+  $("sgN").onclick = () => { SG = { ps: P.map((p) => ({ k: p.k, cpu: p.cpu, pos: 0, pt: 5, ca: 1, ok: 0, so: 0, ko: 0 })), t: 0, rd: 1, used: {} }; sgBoard(); }; $("sgB2").onclick = sgMenu; $("sg").scrollTop = 0; $("sgN").focus({ preventScroll: true });
+}
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
 const SEASON = {
