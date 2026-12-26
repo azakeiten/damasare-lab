@@ -256,7 +256,8 @@ function route() {
   if (EXAM && EXAM.res[EXAM.i] && h === EXAM.ids[EXAM.i + 1]) EXAM.i++;
   if (h === "mix") { location.replace("#mix-" + Math.floor(Math.random() * 1e9)); return; }
   if (h !== "wrap") closeWrap(true);
-  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeSugo(true); closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (!/^story[23]?$/.test(h)) closeCase(true); else { closeKk(true); closeSugo(true); closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openCase((+h.slice(5) || 1) - 1); return; }
+  if (h !== "kokoro") closeKk(true); else { closeSugo(true); closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openKk(); return; }
   if (h !== "sugoroku") closeSugo(true); else { closeTower(true); closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openSugo(); return; }
   if (h !== "tokei") closeTower(true); else { closeNews(true); closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openTower(); return; }
   if (h !== "shinbun") closeNews(true); else { closeWatch(true); closeTown(true); closeBattle(true); showView("home"); openNews(); return; }
@@ -456,6 +457,7 @@ function modesHTML() {
   const G = [
     ["体験する", [
       ["話", "シナリオ", `${SCENARIOS.length}本の話を、スマホの画面で体験`, "#home", null, null, `${met}/${SCENARIOS.length}`, "libSec"],
+      ["海", "こころの航海", "だます言葉が心の天気になる。6人の舟を港へ", "#kokoro", null, null, kkRec().n ? `${Object.values(kkRec().done).filter((x) => x > 0).length} / 6` : "", null],
       ["双", "見抜きすごろく", "1台で1〜4人。町の一年をめぐる", "#sugoroku", null, null, sgRec().n ? `${sgRec().n}回` : "", null],
       ["塔", "時計塔からの脱出", "合言葉、番号、アプリの許可。からくりの謎を解く", "#tokei", null, null, ktRec().n ? "脱出ずみ" : "", null],
       ["新", "見抜き新聞", "うわさを調べて、町の新聞の一面を作る", "#shinbun", null, null, `結末${nwRec().e.length}/4`, null],
@@ -1043,6 +1045,8 @@ function achievements() {
     { id: "wp", ic: "待", n: "いつも目に入る守り", d: "守りの待ち受けを保存する", got: !!store.get("dl3-wped", false) },
     { id: "flow", ic: "止", n: "立ち止まる力", d: "立ち止まりフローチャートを最後まで答える", got: !!store.get("dl3-flowed", false) },
     { id: "call", ic: "相", n: "相談の練習生", d: "「188に相談する練習」を最後まで終える", got: (store.get("dl3-call", 0) || 0) >= 1 },
+    { id: "kk1", ic: "舟", n: "はじめての入港", d: "こころの航海で、舟を港へ送る", got: Object.values(kkRec().done).some((x) => x > 0) },
+    { id: "kk6", ic: "凪", n: "なぎの海", d: "こころの航海で、6人全員を「なぎの入港」へ送る", got: Object.values(kkRec().done).filter((x) => x === 2).length >= 6 },
     { id: "sg1", ic: "双", n: "町の一年", d: "見抜きすごろくを、最後まで遊ぶ", got: sgRec().n >= 1 },
     { id: "sgq", ic: "札", n: "見抜きカードの達人", d: "見抜きすごろくで、24枚の見抜きカードにぜんぶ正解する", got: sgRec().seen.length >= 24 },
     { id: "kt1", ic: "塔", n: "塔をおりた人", d: "時計塔から脱出する", got: ktRec().n >= 1 },
@@ -4708,7 +4712,7 @@ function cxBgm(k) {
   const [ms, top, bass] = CX_SONG[k]; let i = 0;
   const note = (f, type, v, d) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + 0.01; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02); };
   cxBeat = setInterval(() => {
-    if (!(CX || MW || NW || KT || SG) || !actx || document.hidden) return;
+    if (!(CX || MW || NW || KT || SG || KK) || !actx || document.hidden) return;
     try { const f = top[i % top.length]; if (f) note(f, "sine", 0.035, ms / 400); if (i % 8 === 0) note(bass[(i / 8) % bass.length], "triangle", 0.05, ms / 160); } catch (e) {}
     i++;
   }, ms);
@@ -5003,7 +5007,7 @@ function townHTML() {
   return `<section class="vt ${tm}" aria-label="見抜きの町"><div class="vt-sky" aria-hidden="true"><b class="vt-sun"></b><i></i><i></i><i></i>${tm === "night" ? Array.from({ length: 18 }, (_, i) => `<u style="left:${(i * 53) % 98}%;top:${(i * 29) % 46}%"></u>`).join("") : ""}<svg viewBox="0 0 1200 160" preserveAspectRatio="none"><path class="h1" d="M0 90Q150 10 330 70T680 40T980 66T1200 30V160H0z"/><path class="h2" d="M0 120Q200 60 420 108T820 88T1200 100V160H0z"/></svg></div>
   <div class="vt-h"><h2>${hi}、見抜きの町へ</h2><p>${lv >= D ? "町じゅうに灯りがともった。いつでも、窓口はあいている。" : lv ? `灯りは ${lv} / ${D}。相談にのるたび、町が明るくなる。` : "困っている人が、相談所できみを待っている。"}</p></div>
   <div class="vt-lamps" aria-hidden="true">${lamp}</div>
-  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}<a class="vt-tw" href="#tokei">${ktClock(new Date().getMinutes(), new Date().getHours() % 12)}<span><b>時計塔からの脱出</b><small>${ktRec().n ? `脱出 ${ktRec().n}回・のこり${60 - ktRec().best}分` : "合言葉や番号の、からくりの謎を解く"}</small></span><svg class="gs" viewBox="0 0 150 128" aria-hidden="true">${ktGear(50, 80, 44, 12, "#C99A3E", "a")}${ktGear(114, 46, 34, 10, "#8A6A2C", "b")}</svg></a><a class="vt-tw sgt" href="#sugoroku"><span class="dc" aria-hidden="true">${sgDots(5)}</span><span><b>見抜きすごろく</b><small>${sgRec().cur ? "つづきがあります" : "1台で、1〜4人。家族や教室で"}</small></span><span class="sg-fs" aria-hidden="true">${["yui", "gen", "leo"].map((k) => cxFace(k, "smile")).join("")}</span></a></div>
+  <div class="vt-g"><a class="vt-b main" href="#soudan"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.soudan}</svg><span class="vt-ask" aria-hidden="true">${cxFace(TOWN.q[Math.min(lv, D - 1) * 3][0], "sad")}</span><span class="vt-l"><b>町の相談所</b><small>${lv >= D ? "もう一度ひらく" : `${lv + 1}日目の窓口`}</small></span></a><a class="vt-b main wt" href="#mimawari"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.watch}</svg><span class="vt-l"><b>夜の見回り</b><small>${mwRec().e.length ? `結末 ${mwRec().e.length} / 3` : mwRec().n ? `葉っぱ ${mwRec().n} / 4` : "キツネをさがす"}</small></span></a><a class="vt-b main np" href="#shinbun"><svg viewBox="0 0 240 142" aria-hidden="true">${VT_B.news}</svg><span class="vt-l"><b>見抜き新聞</b><small>${nwRec().cur ? `${nwRec().cur.d + 1}日目の一面` : nwRec().e.length ? `結末 ${nwRec().e.length} / 4` : "編集長になる"}</small></span></a>${T.map(([k, h, n, d, s]) => `<a class="vt-b" href="#${h}"><svg viewBox="0 0 160 142" aria-hidden="true">${VT_B[k]}</svg><span class="vt-l"><b>${d}</b><small>${n}・${s}</small></span></a>`).join("")}<a class="vt-tw" href="#tokei">${ktClock(new Date().getMinutes(), new Date().getHours() % 12)}<span><b>時計塔からの脱出</b><small>${ktRec().n ? `脱出 ${ktRec().n}回・のこり${60 - ktRec().best}分` : "合言葉や番号の、からくりの謎を解く"}</small></span><svg class="gs" viewBox="0 0 150 128" aria-hidden="true">${ktGear(50, 80, 44, 12, "#C99A3E", "a")}${ktGear(114, 46, 34, 10, "#8A6A2C", "b")}</svg></a><a class="vt-tw sgt" href="#sugoroku"><span class="dc" aria-hidden="true">${sgDots(5)}</span><span><b>見抜きすごろく</b><small>${sgRec().cur ? "つづきがあります" : "1台で、1〜4人。家族や教室で"}</small></span><span class="sg-fs" aria-hidden="true">${["yui", "gen", "leo"].map((k) => cxFace(k, "smile")).join("")}</span></a><a class="vt-tw kkt" href="#kokoro"><span class="bt" aria-hidden="true"><svg viewBox="0 0 200 180"><path d="M118 20h7v120h-7z" fill="#6B4A32"/><path d="M130 26q66 44 56 100h-56z" fill="#F7F1E1"/><path d="M130 88h57v10h-57z" fill="#E4572E"/><path d="M118 18l-28 9 28 11z" fill="#E4572E"/><svg x="26" y="34" width="86" height="104" viewBox="0 0 200 240">${cxFace("toki", "normal")}</svg><path d="M8 128h186q-14 46-48 48H56Q18 170 8 128z" fill="#A8391B"/><path d="M8 128h186v9H10z" fill="#F7F1E1"/></svg></span><span class="tx"><b>こころの航海</b><small>${((d) => (d ? `${d} / 6人を港へ` : "だます言葉が、心の天気になる"))(Object.values(kkRec().done).filter((x) => x > 0).length)}</small></span><svg class="wv" viewBox="0 0 800 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v30H0z" fill="#1E4676"/></svg></a></div>
   <div class="vt-road" aria-hidden="true">${ks.slice(0, Math.min(5, 1 + Math.ceil(lv / 2))).map((k, i) => `<span style="--t:${26 + i * 7}s;--w:-${i * 9 + 4}s"${i % 2 ? ' class="rv"' : ""}>${cxFace(k, lv ? "smile" : "normal")}</span>`).join("")}</div></section>`;
 }
 /* 相談所 */
@@ -5622,6 +5626,137 @@ function sgEnd() {
   const od = P.map((_, i) => i).sort((a, b) => P[b].pt - P[a].pt), rk = (i) => 1 + P.filter((x) => x.pt > P[i].pt).length, tk = shuffle([...SUGO.talk]).slice(0, 3); SG.t = -1;
   $("sgIn").innerHTML = `<div class="sg-en"><small>町の一年、おしまい</small><h2>${P.every((_, i) => rk(i) === 1) ? "みんなで、いちばん" : rk(od[1]) === 1 ? `${od.filter((i) => rk(i) === 1).length}人で、いちばん` : `安心大将は、${esc(sgName(P[od[0]]))}`}</h2><div class="sg-pd">${od.map((i) => `<div class="r${rk(i)}" style="--c:${SG_COL[i]};--w:${(4 - rk(i)) * 0.25}s"><div class="sg-fc" aria-hidden="true">${cxFace(P[i].k, "smile")}</div><div class="sg-bx"><b>${rk(i)}位</b><strong>${esc(sgName(P[i]))}</strong><em>安心 ${P[i].pt}</em>${aw[i].slice(0, 3).map((x) => `<small>${x}</small>`).join("")}</div></div>`).join("")}</div><section><h3>遊んだあとに、話してみよう</h3><ol>${tk.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></section><div class="bx-btns"><button type="button" class="bx-go" id="sgN">もう一度、同じ顔ぶれで</button><button type="button" class="bx-go sub" id="sgB2">入口へ</button></div></div>`;
   $("sgN").onclick = () => { SG = { ps: P.map((p) => ({ k: p.k, cpu: p.cpu, pos: 0, pt: 5, ca: 1, ok: 0, so: 0, ko: 0 })), t: 0, rd: 1, used: {} }; sgBoard(); }; $("sgB2").onclick = sgMenu; $("sg").scrollTop = 0; $("sgN").focus({ preventScroll: true });
+}
+/* ===== こころの航海：相手の言葉が、心の海の天気になる ===== */
+const KOKO = (window.DL && window.DL.kokoro) || null, KK_F = ["ase", "kow", "ure", "sab", "enr"], KK_MAX = 6;
+let KK = null;
+const kkRec = () => { const r = store.get("dl3-kokoro", null) || {}; return { done: r.done || {}, st: r.st || {}, n: r.n || 0 }; };
+const KK_IC = {
+  ase: `<path d="M6 17h24a6 6 0 1 0-6-6M6 25h34a7 7 0 1 1-7 7M6 33h18a5 5 0 1 1-5 5" fill="none" stroke="#1F8A7B" stroke-width="4" stroke-linecap="round"/>`,
+  kow: `<path d="M14 27a9 9 0 0 1 1-18 12 12 0 0 1 22 4 7 7 0 0 1-2 14z" fill="#59607E"/><path d="M27 22l-9 13h7l-4 10 12-15h-7l5-8z" fill="#F2B705"/>`,
+  ure: `<circle cx="24" cy="20" r="9" fill="#F2A900"/><path d="M24 3v4M10 7l3 4M38 7l-3 4M5 20h4M39 20h4" stroke="#F2A900" stroke-width="4" stroke-linecap="round"/><path d="M7 36q8-6 17 0t17 0M12 44q6-4 12 0t12 0" fill="none" stroke="#E07A2F" stroke-width="4" stroke-linecap="round"/>`,
+  sab: `<path d="M12 23a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#A9B7C6"/><path d="M5 30h30M13 37h30M7 44h24" stroke="#7F92A6" stroke-width="4" stroke-linecap="round"/>`,
+  enr: `<path d="M5 13q6-7 13 0t13 0 12 0M5 35q6-7 13 0t13 0 12 0" fill="none" stroke="#2C74B8" stroke-width="4" stroke-linecap="round"/><path d="M8 24h28m-8-7l9 7-9 7" fill="none" stroke="#123A66" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+};
+const kkIc = (f) => `<svg viewBox="0 0 48 48" aria-hidden="true">${KK_IC[f]}</svg>`;
+const KK_RK = ["座礁", "ゆれながら入港", "なぎの入港"];
+/* ---- 海の絵（1枚のキャンバスに、空・灯台・舟・波・天気をかく） ---- */
+const kkImg = {};
+function kkFace(k, m) {
+  const id = k + m; if (!kkImg[id]) { const im = new Image(); im.onload = () => { if (KK && !btAnim()) kkDraw(0); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cxFace(k, m).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" ')); kkImg[id] = im; } return kkImg[id];
+}
+const kkHex = (h) => h[0] === "r" ? h.match(/\d+/g).map(Number) : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), kkMix = (a, b, t) => { const x = kkHex(a), y = kkHex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`; };
+const KK_P0 = { dark: 0, sw: 0.25, wind: 0, bolt: 0, fog: 0, sun: 0, tide: 0, wreck: 0, pr: 0, dawn: 0 };
+function kkSea(o) { KK = Object.assign({ P: { ...KK_P0 }, T: { ...KK_P0 }, sky: KOKO.v[0].sky, who: "yui", mood: "normal", y: 0, ty: 0, t0: 0, dead: false }, o); }
+function kkStart() {
+  const c = $("kkC"); if (!c) return; const g = KK; g.c = c; g.x = c.getContext("2d"); kkLay(); g.y = g.ty; let last = 0;
+  kkDraw(0); if (!btAnim()) return;
+  const f = (t) => { if (g.dead || KK !== g || !$("kkC")) return; if (!document.hidden) { const dt = Math.min(0.25, last ? (t - last) / 1000 : 0.016); last = t; for (const k in g.P) g.P[k] += (g.T[k] - g.P[k]) * Math.min(1, dt * 1.9); g.y += (g.ty - g.y) * Math.min(1, dt * 5); g.t0 += dt; kkDraw(g.t0); } requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
+function kkSet(o) { if (!KK) return; Object.assign(KK.T, o); kkLay(); if (!btAnim()) { Object.assign(KK.P, KK.T); KK.y = KK.ty; kkDraw(0); } }
+function kkLay() {
+  const g = KK, s = $("kkS"), c = $("kkC"); if (!g || !s || !c || !g.x) return; const W = $("kk").clientWidth, H = $("kk").clientHeight, d = Math.min(1.5, window.devicePixelRatio || 1); if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); } g.W = W; g.H = H; g.d = d;
+  const r = s.getBoundingClientRect(); g.ty = r.bottom - Math.min(34, r.height * 0.16); g.sz = Math.max(0.62, Math.min(1.25, r.height / 230)); if (!btAnim()) { g.y = g.ty; }
+}
+function kkDraw(t) {
+  const { x, W, H, d, P, sky, y: by, sz } = KK; if (!x || !W) return; x.setTransform(d, 0, 0, d, 0, 0); const hz = by - 62 * sz, A = 3 + P.sw * 15, dk = P.dark * 0.72;
+  const c0 = kkMix(sky[0], "#0C1224", dk), c1 = kkMix(sky[1], "#39435E", dk); let G = x.createLinearGradient(0, 0, 0, hz); G.addColorStop(0, c0); G.addColorStop(1, c1); x.fillStyle = G; x.fillRect(0, 0, W, H);
+  const lum = kkHex(sky[0]).reduce((a, b) => a + b); if (lum < 200) for (let i = 0; i < 46; i++) { x.globalAlpha = (0.35 + 0.35 * Math.sin(t * 1.3 + i * 2.1)) * (1 - P.dark) * (1 - P.dawn); x.fillStyle = "#FFF"; x.beginPath(); x.arc((i * 197.3) % W, (i * 83.7) % Math.max(40, hz - 20), 1 + (i % 3) * 0.5, 0, 7); x.fill(); } x.globalAlpha = 1;
+  /* 夜明けの光 */
+  if (P.dawn > 0.02) { G = x.createRadialGradient(W * 0.72, hz, 10, W * 0.72, hz, Math.max(W, 420) * 0.8); G.addColorStop(0, `rgba(255,238,184,${0.95 * P.dawn})`); G.addColorStop(0.35, `rgba(255,190,120,${0.55 * P.dawn})`); G.addColorStop(1, "rgba(255,190,120,0)"); x.fillStyle = G; x.fillRect(0, 0, W, hz + 4); }
+  /* 雲 */
+  for (let i = 0; i < 7; i++) { const cw = 120 + (i % 3) * 50, cx = ((i * 241 + t * (6 + P.wind * 60 + i)) % (W + cw * 2)) - cw, cy = 60 + ((i * 67) % Math.max(60, hz * 0.55)); x.globalAlpha = 0.16 + P.dark * 0.5; x.fillStyle = P.dark > 0.3 ? "#1B2338" : "#FFF"; x.beginPath(); x.ellipse(cx, cy, cw * 0.6, 17, 0, 0, 7); x.ellipse(cx - cw * 0.2, cy - 12, cw * 0.26, 20, 0, 0, 7); x.ellipse(cx + cw * 0.17, cy - 9, cw * 0.22, 16, 0, 0, 7); x.fill(); } x.globalAlpha = 1;
+  /* 蜃気楼：にせの金の島 */
+  if (P.sun > 0.02) { const ix = W * 0.2, iy = hz + 2; G = x.createRadialGradient(ix, iy - 40, 5, ix, iy - 40, 190); G.addColorStop(0, `rgba(255,236,150,${0.95 * P.sun})`); G.addColorStop(1, "rgba(255,210,90,0)"); x.fillStyle = G; x.fillRect(0, iy - 240, W, 246); x.globalAlpha = 0.85 * P.sun; for (let r = 0; r < 14; r++) { const o = Math.sin(t * 2.4 + r * 0.8) * 4, hh = 5; x.save(); x.beginPath(); x.rect(0, iy - (r + 1) * hh, W, hh); x.clip(); x.translate(o, 0); x.fillStyle = "#E9A91C"; x.beginPath(); x.moveTo(ix - 78, iy); x.quadraticCurveTo(ix - 40, iy - 30, ix - 26, iy - 34); x.lineTo(ix - 26, iy - 60); x.lineTo(ix - 14, iy - 70); x.lineTo(ix - 2, iy - 60); x.lineTo(ix - 2, iy - 44); x.lineTo(ix + 12, iy - 66); x.lineTo(ix + 26, iy - 44); x.lineTo(ix + 26, iy - 30); x.quadraticCurveTo(ix + 50, iy - 24, ix + 80, iy); x.fill(); x.restore(); } x.globalAlpha = 1; }
+  /* 灯台のある港 */
+  const ls = 0.34 + P.pr * 0.8, lx = W * (0.87 - P.pr * 0.1), ly = hz + 4, bl = Math.sin(t * 0.55) * 0.5; x.save(); x.translate(lx, ly); x.scale(ls, ls);
+  x.save(); x.translate(0, -118); x.rotate(Math.PI + bl * 0.6 - 0.06); G = x.createLinearGradient(0, 0, 420, 0); G.addColorStop(0, `rgba(255,244,190,${0.5 + P.dark * 0.25})`); G.addColorStop(1, "rgba(255,244,190,0)"); x.fillStyle = G; x.beginPath(); x.moveTo(0, -5); x.lineTo(420, -52); x.lineTo(420, 52); x.lineTo(0, 5); x.fill(); x.restore();
+  x.fillStyle = kkMix("#4F6B57", "#1D2A34", dk); x.beginPath(); x.moveTo(-120, 0); x.quadraticCurveTo(-60, -40, 0, -36); x.quadraticCurveTo(90, -46, 170, 0); x.fill(); x.fillStyle = "#F7F1E1"; x.beginPath(); x.moveTo(-15, -30); x.lineTo(-10, -106); x.lineTo(10, -106); x.lineTo(15, -30); x.fill(); x.fillStyle = "#E4572E"; x.fillRect(-13, -58, 26, 13); x.fillRect(-11, -88, 22, 13); x.fillStyle = "#FFE9A0"; x.fillRect(-8, -124, 16, 18); x.fillStyle = "#A8391B"; x.beginPath(); x.moveTo(-13, -124); x.lineTo(0, -140); x.lineTo(13, -124); x.fill();
+  [[52, "#F0DFC0", "#A8553A"], [84, "#DDE6EA", "#40618A"], [116, "#F0DFC0", "#5E7A50"]].forEach(([hx, a, b]) => { x.fillStyle = a; x.fillRect(hx - 12, -44, 26, 24); x.fillStyle = b; x.beginPath(); x.moveTo(hx - 17, -43); x.lineTo(hx + 1, -58); x.lineTo(hx + 19, -43); x.fill(); x.fillStyle = "#FFD36B"; x.fillRect(hx - 3, -36, 8, 8); }); x.restore();
+  /* いなずま（画面全体は光らせない） */
+  if (P.bolt > 0.2) { const ph = t % 3.2, on = t === 0 || ph < 0.5; if (on) { const s = Math.floor(t / 3.2), bx = W * (0.18 + ((s * 0.37) % 0.55)); x.globalAlpha = t === 0 ? 0.9 : Math.min(1, (0.5 - ph) * 3) * P.bolt; x.strokeStyle = "#FFE27A"; x.lineWidth = 5; x.lineJoin = "round"; x.beginPath(); x.moveTo(bx, 20); for (let i = 1; i < 7; i++) x.lineTo(bx + ((i * 53 + s * 31) % 60) - 30, 20 + ((hz - 20) * i) / 6); x.stroke(); x.globalAlpha = 1; } }
+  const wy = (X, k) => Math.sin(X * 0.011 + t * (0.8 + k * 0.16) + k * 1.7) * A + Math.sin(X * 0.024 - t * (0.9 + P.wind) + k) * A * 0.42;
+  const wave = (k) => { const b = hz + [0, 26, 66, 118, 190][k] * sz; x.fillStyle = kkMix(kkMix(sky[2], "#0A1A30", 0.1 + k * 0.13), "#0B1830", dk * 0.8); x.beginPath(); x.moveTo(0, H); for (let X = 0; X <= W + 12; X += 12) x.lineTo(X, b + wy(X, k) * (0.35 + k * 0.25)); x.lineTo(W, H); x.fill(); x.strokeStyle = `rgba(255,255,255,${0.16 + P.sw * 0.3})`; x.lineWidth = 2; x.beginPath(); for (let X = 0; X <= W + 12; X += 12) { const Y = b + wy(X, k) * (0.35 + k * 0.25); X ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); };
+  wave(0); wave(1);
+  /* 舟 */
+  const bx = W * 0.5 + (P.tide * Math.sin(t * 0.5 + 0.8) * W * 0.13) + P.wreck * 20, bb = hz + 40 * sz + wy(bx, 1) * 0.8 * (1 - P.wreck), tl = (Math.sin(t * 1.4) * (0.02 + P.sw * 0.13) - P.wind * 0.1) * (1 - P.wreck) + P.wreck * 0.42;
+  if (P.wreck > 0.05) { x.globalAlpha = P.wreck; x.fillStyle = "#2A3140"; x.beginPath(); x.moveTo(bx - 150 * sz, bb + 66 * sz); x.lineTo(bx - 104 * sz, bb - 20 * sz); x.lineTo(bx - 70 * sz, bb + 18 * sz); x.lineTo(bx - 20 * sz, bb - 6 * sz); x.lineTo(bx + 60 * sz, bb + 30 * sz); x.lineTo(bx + 106 * sz, bb - 30 * sz); x.lineTo(bx + 160 * sz, bb + 66 * sz); x.fill(); x.globalAlpha = 1; }
+  x.save(); x.translate(bx, bb); x.rotate(tl); x.scale(sz, sz); x.fillStyle = "#6B4A32"; x.fillRect(26, -132, 6, 130); const fl = 1 + P.wind * 0.3; x.fillStyle = "#F7F1E1"; x.beginPath(); x.moveTo(36, -126); x.quadraticCurveTo(36 + 66 * fl, -84, 36 + 56 * fl, -30); x.lineTo(36, -30); x.fill(); x.fillStyle = "#E4572E"; x.beginPath(); x.moveTo(26, -132); x.lineTo(2, -124 + Math.sin(t * 5) * 3); x.lineTo(26, -114); x.fill(); x.fillStyle = "#E4572E"; x.fillRect(36, -64, 56 * fl, 9);
+  const im = kkFace(KK.who, KK.mood); if (im.complete && im.naturalWidth) x.drawImage(im, -66, -100, 84, 101); x.fillStyle = "#A8391B"; x.beginPath(); x.moveTo(-88, -14); x.lineTo(98, -14); x.quadraticCurveTo(82, 30, 52, 32); x.lineTo(-52, 32); x.quadraticCurveTo(-80, 26, -88, -14); x.fill(); x.fillStyle = "#F7F1E1"; x.fillRect(-86, -14, 182, 8); x.restore();
+  wave(2); wave(3); wave(4);
+  /* 潮：横に流れるすじ */
+  if (P.tide > 0.03) { x.strokeStyle = `rgba(190,232,255,${0.6 * P.tide})`; x.lineWidth = 4; x.lineCap = "round"; for (let i = 0; i < 9; i++) { const X = ((i * 173 + t * 120) % (W + 160)) - 80, Y = hz + 60 * sz + (i % 4) * 26; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + 30, Y - 9, X + 60, Y); x.lineTo(X + 50, Y - 8); x.moveTo(X + 60, Y); x.lineTo(X + 49, Y + 7); x.stroke(); } }
+  if (P.wind > 0.03) { x.strokeStyle = `rgba(235,255,250,${0.62 * P.wind})`; x.lineWidth = 3; x.lineCap = "round"; for (let i = 0; i < 16; i++) { const X = W + 120 - ((i * 211 + t * (420 + (i % 5) * 60)) % (W + 260)), Y = 70 + ((i * 59) % Math.max(80, by - 80)); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 70 + (i % 3) * 30, Y - 5); x.stroke(); } }
+  if (P.bolt > 0.03) { x.strokeStyle = `rgba(190,210,240,${0.42 * P.bolt})`; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 70; i++) { const X = (i * 97.3 + t * 40) % W, Y = (i * 61.7 + t * 520) % H; x.moveTo(X, Y); x.lineTo(X - 4, Y + 15); } x.stroke(); }
+  if (P.fog > 0.03) for (let i = 0; i < 9; i++) { const X = ((i * 157 + t * (9 + i)) % (W + 400)) - 200, Y = hz - 90 + ((i * 47) % 190); G = x.createRadialGradient(X, Y, 10, X, Y, 190); G.addColorStop(0, `rgba(232,236,240,${0.62 * P.fog})`); G.addColorStop(1, "rgba(232,236,240,0)"); x.fillStyle = G; x.fillRect(X - 190, Y - 190, 380, 380); }
+}
+/* ---- 画面 ---- */
+function openKk() {
+  closeKk(true); if (!KOKO || !TOWN) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cx kk" id="kk" role="dialog" aria-modal="true" aria-label="こころの航海"><canvas id="kkC" aria-hidden="true"></canvas><div class="cx-in" id="kkIn"></div></div>`);
+  document.addEventListener("keydown", kkKey); window.addEventListener("resize", kkRs); $("kk").addEventListener("scroll", kkRs, { passive: true }); document.body.classList.add("bx-lock"); kkMenu();
+}
+const kkRs = () => { kkLay(); if (KK && !btAnim()) kkDraw(0); };
+function kkStop() { if (KK) { KK.dead = true; clearTimeout(KK.tm); } }
+function closeKk(silent) {
+  if (!$("kk")) return; kkStop(); KK = null; cxBgm(); document.removeEventListener("keydown", kkKey); window.removeEventListener("resize", kkRs); $("kk").remove(); document.body.classList.remove("bx-lock");
+  if (!silent && location.hash === "#kokoro") { history.replaceState(null, "", "#home"); showView("home"); }
+}
+function kkKey(e) { if (e.key === "Escape") { if (KK && KK.v) kkMenu(); else closeKk(); } }
+function kkMenu() {
+  kkStop(); cxBgm("calm"); const r = kkRec(), dn = Object.keys(r.done).length, nx = Math.max(0, KOKO.v.findIndex((v) => !(v.k in r.done)));
+  kkSea({ who: KOKO.v[nx].k, sky: KOKO.v[nx].sky }); KK.T.pr = KK.P.pr = dn / 6 * 0.7;
+  $("kkIn").innerHTML = `<div class="kk-mn"><button class="cx-x" type="button" id="kkX" aria-label="閉じる">×</button><header><h2>こころの<br>航海</h2></header><div class="kk-sc" id="kkS"></div><div class="kk-pp"><p class="ld">人をだます言葉は、心の海の天気を変える。<b>「いま、あせっているな」と気づけたら、天気は少しおさまる。</b>気持ちに名前をつけて、6人の舟を港まで送ろう。</p><div class="kk-vs">${KOKO.v.map((v, i) => `<button type="button" data-v="${i}" style="--a:${v.sky[0]};--b:${v.sky[1]};--c:${v.sky[2]}"><span class="fc" aria-hidden="true">${cxFace(v.k, v.k in r.done ? "smile" : "normal")}</span><span class="tx"><small>${esc(TOWN.cast[v.k].n)}の海</small><b>${esc(v.n)}</b><em>${v.k in r.done ? KK_RK[r.done[v.k]] : "まだ船出していない"}</em></span></button>`).join("")}</div>${kkMap(r)}</div></div>`;
+  $("kkX").onclick = () => closeKk(); $("kkIn").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => kkGo(+b.dataset.v))); $("kk").scrollTop = 0; kkStart(); $("kkX").focus({ preventScroll: true });
+}
+/* 自分の天気図：気づけた割合と、ゆれやすい気持ち */
+const kkWeak = (r) => { const a = KK_F.filter((f) => (r.st[f] || [0, 0])[1] >= 4).map((f) => [f, r.st[f][0] / r.st[f][1]]).sort((x, y) => x[1] - y[1]); return a.length >= 3 ? a : null; };
+function kkMap(r) {
+  const w = kkWeak(r); if (!w) return `<section class="kk-mp"><h3>あなたの天気図</h3><p>2〜3回航海すると、自分がどの気持ちでゆれやすいかが、ここに出ます。</p></section>`;
+  const f = w[0][0], W = KOKO.w[f], full = w[0][1] >= 0.999; return `<section class="kk-mp"><h3>あなたの天気図</h3><ul>${KK_F.map((k) => { const s = r.st[k] || [0, 0], p = s[1] ? Math.round((s[0] / s[1]) * 100) : 0; return `<li class="${!full && k === f ? "wk" : ""}"><span aria-hidden="true">${kkIc(k)}</span><b>${KOKO.w[k].n}</b><i aria-hidden="true"><u style="width:${p}%"></u></i><em>${s[1] ? p + "%" : "—"}</em></li>`; }).join("")}</ul><small>気づいて、うまく返せた割合（この遊びの中だけの記録です）</small>${full ? `<p class="om"><b>どの天気でも、まっすぐ進めている。</b>つかれた日や、ひとりの夜は、だれでもゆれやすい。そのことだけ、おぼえておこう。</p>` : `<p class="om">いまゆれやすいのは<b>「${W.n}」</b><strong>${W.o}</strong>${W.h}</p>`}</section>`;
+}
+function kkGo(i) {
+  kkStop(); const v = KOKO.v[i]; kkSea({ v, vi: i, who: v.k, sky: v.sky, s: 0, sh: 1, br: 1, log: [] }); cxBgm("calm");
+  $("kkIn").innerHTML = `<div class="kk-st"><div class="kk-hd"><button class="cx-x" type="button" id="kkX" aria-label="海図にもどる">×</button><div class="rt" id="kkR"></div><div class="yu" id="kkY"></div></div><div class="kk-bb" id="kkB"></div><div class="kk-sc" id="kkS"><div class="tt" id="kkT" aria-hidden="true"></div></div><div class="kk-pn" id="kkP"></div></div>`; $("kkX").onclick = kkMenu; $("kk").scrollTop = 0;
+  $("kkB").innerHTML = `<div class="kk-in"><small>${esc(TOWN.cast[v.k].n)}の海</small><h2>${esc(v.n)}</h2></div>`; $("kkP").innerHTML = `<p>${esc(TOWN.cast[v.k].n)}（${esc(TOWN.cast[v.k].r)}）のもとに、<b>${esc(v.by)}</b>から連絡が来た。心の舟が、岸をはなれる。</p><button type="button" class="bx-go" id="kkN">船出する</button>`; kkHud(); kkStart(); kkBtn(kkLine);
+}
+function kkBtn(f) { const b = $("kkN"); b.onclick = f; b.focus({ preventScroll: true }); kkLay(); if (!btAnim()) kkDraw(0); }
+function kkHud() {
+  const g = KK; $("kkR").innerHTML = `<span class="sr">港まで、${5 - g.s}つ</span>${[0, 1, 2, 3, 4].map((i) => `<i class="${i < g.s ? "on" : i === g.s ? "now" : ""}"></i>`).join("")}<svg viewBox="0 0 20 30" aria-hidden="true"><path d="M7 28l1-18h4l1 18z" fill="#F7F1E1"/><path d="M6 10h8V5l-4-4-4 4z" fill="#E4572E"/></svg>`;
+  $("kkY").innerHTML = `<span>舟のゆれ</span><div role="img" aria-label="${KK_MAX}のうち${g.sh}">${Array.from({ length: KK_MAX }, (_, i) => `<i class="${i < g.sh ? "on" : ""}"></i>`).join("")}</div>`; $("kkY").classList.toggle("hi", g.sh >= 4);
+}
+function kkShake(n) { const g = KK; g.sh = Math.max(0, Math.min(KK_MAX, g.sh + n)); kkHud(); if (n > 0 && btAnim()) { const s = $("kkY"); s.classList.remove("jo"); void s.offsetWidth; s.classList.add("jo"); } }
+const kkSw = () => 0.12 + (KK.sh / KK_MAX) * 0.88;
+function kkLine() {
+  const g = KK, L = g.v.l[g.s]; kkHud(); g.mood = g.sh >= 4 ? "sad" : "normal"; $("kkT").innerHTML = "";
+  $("kkB").innerHTML = `<div class="sy"><small>${esc(g.v.by)}</small><p>${esc(L[0])}</p></div>`;
+  $("kkP").innerHTML = `<h3>いま、${esc(TOWN.cast[g.v.k].n)}の心で動いた気持ちは？</h3><div class="kk-fs">${KK_F.map((f) => `<button type="button" data-f="${f}">${kkIc(f)}<b>${KOKO.w[f].n}</b><small>${KOKO.w[f].d}</small></button>`).join("")}</div>${g.br && g.sh ? `<button type="button" class="kk-br" id="kkBr">深呼吸する（1回だけ、ゆれが1へる）</button>` : ""}`;
+  kkSet({ dark: 0.55, wind: 0, bolt: 0, fog: 0, sun: 0, tide: 0, sw: kkSw(), pr: g.s / 5 * 0.8 }); sfx("ok"); $("kkP").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => kkName(b.dataset.f))); if ($("kkBr")) $("kkBr").onclick = kkBreath; $("kk").scrollTop = 0; $("kkP").querySelector("[data-f]").focus({ preventScroll: true });
+}
+function kkBreath() {
+  const g = KK; g.br = 0; $("kkBr").remove(); const T = $("kkT"), an = btAnim(); const fin = () => { if (KK !== g || g.dead) return; kkShake(-1); kkSet({ sw: kkSw() }); T.innerHTML = ""; $("kkP").querySelectorAll("[data-f]").forEach((b) => (b.disabled = false)); $("kkP").insertAdjacentHTML("beforeend", `<p class="nt" role="status">ふう。舟のゆれが、少しおさまった。</p>`); kkRs(); $("kkP").querySelector("[data-f]").focus({ preventScroll: true }); };
+  if (!an) return fin(); $("kkP").querySelectorAll("[data-f]").forEach((b) => (b.disabled = true)); T.innerHTML = `<div class="br"><span>すって</span></div>`; kkSet({ sw: 0.1 }); g.tm = setTimeout(() => { if (KK !== g) return; T.innerHTML = `<div class="br ot"><span>はいて</span></div>`; g.tm = setTimeout(fin, 2600); }, 2200);
+}
+function kkName(f) {
+  const g = KK, L = g.v.l[g.s], ok = L[1].split(",").includes(f), k = ok ? f : L[1].split(",")[0], W = KOKO.w[k], r = kkRec(), key = { ase: "wind", kow: "bolt", ure: "sun", sab: "fog", enr: "tide" }[k]; g.f = k; g.nm = ok;
+  const s = (r.st[k] = r.st[k] || [0, 0]); s[1]++; if (ok) s[0]++; store.set("dl3-kokoro", r); kkShake(ok ? -1 : g.sh < KK_MAX - 1 ? 1 : 0); g.mood = ok ? "normal" : "shock"; sfx(ok ? "crit" : "stop"); if (!ok) cxBgm("tense");
+  $("kkT").innerHTML = `<div class="nm">${W.t}</div>`; kkSet({ [key]: ok ? 0.75 : 1, dark: k === "ure" ? 0.05 : ok ? 0.35 : 0.8, sw: kkSw() });
+  $("kkP").innerHTML = `<p class="fb ${ok ? "ok" : "ng"}" role="status"><b>${ok ? `気づけた。これは「${W.n}」` : `動いていたのは「${W.n}」`}</b>${esc(L[2])}</p><h3>どう返す？</h3><div class="cx-cs">${shuffle([0, 1, 2]).map((i) => `<button type="button" data-a="${i}">${esc(L[3][i][0])}</button>`).join("")}</div>`;
+  $("kkP").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => kkAns(+b.dataset.a))); $("kk").scrollTop = 0; kkRs(); $("kkP").querySelector("[data-a]").focus({ preventScroll: true });
+}
+function kkAns(i) {
+  const g = KK, L = g.v.l[g.s], a = L[3][i], r = kkRec(), s = (r.st[g.f] = r.st[g.f] || [0, 0]); s[1]++; if (a[1] === 2) s[0]++; store.set("dl3-kokoro", r); g.log.push([g.f, g.nm && a[1] === 2 ? 1 : 0]);
+  const last = g.s === 4, wr = (last && a[1] === 0); kkShake(wr ? KK_MAX : [3, 1, 0][a[1]]); const dead = g.sh >= KK_MAX; sfx(a[1] === 2 ? "crit" : a[1] ? "ok" : "stop"); g.mood = dead ? "shock" : a[1] === 2 ? "smile" : "normal"; cxBgm(dead || g.sh >= 4 ? "tense" : "calm"); $("kkT").innerHTML = "";
+  if (a[1] === 2) kkSet({ dark: 0, wind: 0, bolt: 0, fog: 0, sun: 0, tide: 0, sw: kkSw(), pr: (g.s + 1) / 5 * 0.8 }); else kkSet({ dark: dead ? 1 : 0.5, sw: kkSw() });
+  $("kkB").innerHTML = `<div class="me"><small>${esc(TOWN.cast[g.v.k].n)}</small><p>${esc(a[0])}</p></div><div class="sy"><small>${esc(g.v.by)}</small><p>${esc(a[2])}</p></div>`;
+  $("kkP").innerHTML = `<p role="status"><b>${dead ? "舟が、岩のほうへ流されていく……。" : ["舟が大きくゆれた。言われるままにすると、相手はもう一歩ふみこんでくる。", "少しゆれた。あいまいに返すと、相手はまだ押してくる。", "まっすぐ進んだ。はっきり伝えると、天気が晴れていく。"][a[1]]}</b></p><button type="button" class="bx-go" id="kkN">${dead ? "つづける" : last ? "港へ" : "先へ進む"}</button>`; $("kk").scrollTop = 0;
+  kkBtn(() => { if (dead) return kkEnd(false); g.s++; if (g.s >= 5) return kkEnd(true); kkLine(); });
+}
+function kkEnd(ok) {
+  const g = KK, v = g.v, r = kkRec(), rk = ok ? (g.sh <= 1 ? 2 : 1) : 0, nw = !(v.k in r.done); r.n++; r.done[v.k] = Math.max(rk, r.done[v.k] || 0); store.set("dl3-kokoro", r); addXP(ok ? 30 : 15); checkAch(); g.s = 5; g.mood = ok ? "smile" : "sad"; kkSet(ok ? { ...KK_P0, sw: 0.12, pr: 1, dawn: 1 } : { ...KK_P0, dark: 0.85, sw: 0.4, wreck: 1, fog: 0.25, pr: g.T.pr }); sfx(ok ? "end" : "stop"); if (rk === 2) confetti(); cxBgm(ok ? "calm" : "night");
+  const ms = KK_F.filter((f) => g.log.some(([k, o]) => k === f && !o)), nx = KOKO.v.findIndex((x) => !(x.k in r.done)); g.end = true;
+  $("kkIn").innerHTML = `<div class="kk-st kk-en"><div class="kk-in"><small>${esc(v.n)}</small><h2>${KK_RK[rk]}</h2></div><div class="kk-sc" id="kkS"></div><div class="kk-pn"><p class="sto">${esc(ok ? v.ok : v.ng)}</p>${ok ? "" : `<p class="fb ng"><b>座礁しても、終わりではない</b>${esc(v.tip)}</p>`}<h3>航海日誌</h3><div class="kk-lg">${g.log.map(([f, o], i) => `<div class="${o ? "o" : "x"}">${kkIc(f)}<b>${KOKO.w[f].n}</b><small>${o ? "越えた" : "ゆれた"}</small></div>`).join("")}</div>${ms.length ? `<p class="om"><b>「${KOKO.w[ms[0]].n}」のおまもり</b><strong>${KOKO.w[ms[0]].o}</strong>${KOKO.w[ms[0]].h}</p>` : `<p class="om"><strong>5つの天気を、ぜんぶ越えた。</strong>気持ちが動くのは、弱いからではない。気づけたことが、舵になる。</p>`}<div class="bx-btns">${nx >= 0 ? `<button type="button" class="bx-go" id="kkN">${esc(TOWN.cast[KOKO.v[nx].k].n)}の海へ</button>` : ""}<button type="button" class="bx-go${nx >= 0 ? " sub" : ""}" id="kkA">もう一度、この海を</button><button type="button" class="bx-go sub" id="kkM">海図と天気図へ</button></div></div></div>`;
+  $("kk").scrollTop = 0; if ($("kkN")) $("kkN").onclick = () => kkGo(nx); $("kkA").onclick = () => kkGo(g.vi); $("kkM").onclick = kkMenu; ($("kkN") || $("kkA")).focus({ preventScroll: true }); kkRs(); g.y = g.ty;
 }
 /* ===== 今日のメニュー：一度遊んだ人に、今日やることをホームのいちばん上でまとめて見せる ===== */
 /* ===== 季節の注意報：月ごとに、いま気をつけたい手口を出す ===== */
